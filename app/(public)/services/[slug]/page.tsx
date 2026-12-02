@@ -152,7 +152,7 @@ export default function ServiceDetail() {
 
     const searchParams = new URLSearchParams({
       slug: `eq.${slug}`,
-      status: "eq.Published",
+      status: "eq.active",
     });
 
     fetch(

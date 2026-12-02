@@ -1,30 +1,225 @@
+
 "use client";
 
-export default function TestimonialCards({items}:{items:any[]}) {
-  if(!items.length) return <p style={{color:"#888",textAlign:"center"}}>No testimonials yet.</p>;
+export default function TestimonialCards({ items }: { items: any[] }) {
+  if (!items.length) {
+    return <p className="empty-reviews">No testimonials yet.</p>;
+  }
+
   return (
-    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(320px,1fr))",gap:"24px"}}>
-      {items.map((item:any)=>(
-        <div key={item.id}
-          style={{background:"#fff",borderRadius:"16px",padding:"32px",boxShadow:"0 2px 16px rgba(0,0,0,0.06)",border:"1px solid #e2e8f0",display:"flex",flexDirection:"column",gap:"16px",transition:"all .25s"}}
-          onMouseEnter={e=>{const el=e.currentTarget;el.style.boxShadow="0 8px 32px rgba(6,182,212,0.15)";el.style.borderColor="#06b6d4";el.style.transform="translateY(-4px)"}}
-          onMouseLeave={e=>{const el=e.currentTarget;el.style.boxShadow="0 2px 16px rgba(0,0,0,0.06)";el.style.borderColor="#e2e8f0";el.style.transform="translateY(0)"}}>
-          <div style={{width:40,height:40,borderRadius:"50%",background:"rgba(6,182,212,0.1)",display:"flex",alignItems:"center",justifyContent:"center"}}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="#06b6d4"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1zm12 0c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>
-          </div>
-          <div style={{color:"#f59e0b",fontSize:"1rem",letterSpacing:"2px"}}>{"★".repeat(item.rating||5)}</div>
-          <p style={{color:"#475569",fontSize:".88rem",lineHeight:1.8,margin:0,flex:1}}>"{item.message}"</p>
-          <div style={{paddingTop:"16px",borderTop:"1px solid #f1f5f9",display:"flex",alignItems:"center",gap:"12px"}}>
-            <div style={{width:42,height:42,borderRadius:"50%",background:"linear-gradient(135deg,#06b6d4,#39e7a4)",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:700,color:"#fff",fontSize:".95rem",flexShrink:0}}>
-              {item.name?.charAt(0)}
+    <div className="testimonial-grid">
+      {items.map((item: any) => (
+        <article className="testimonial-card" key={item.id}>
+          <div className="card-top">
+            <div className="client-info">
+              <div className="client-avatar">
+                {item.image ? (
+                  <img src={item.image} alt={item.name || "Client"} />
+                ) : (
+                  item.name?.charAt(0) || "C"
+                )}
+              </div>
+
+              <div>
+                <h3>{item.name}</h3>
+                <span>{item.company}</span>
+              </div>
             </div>
-            <div>
-              <p style={{margin:0,fontWeight:700,fontSize:".88rem",color:"#0f172a"}}>{item.name}</p>
-              <p style={{margin:"2px 0 0",fontSize:".76rem",color:"#64748b"}}>{item.company}</p>
-            </div>
+
+            <div className="quote-icon">“</div>
           </div>
-        </div>
+
+          <div className="stars">★★★★★</div>
+
+          <p className="review-message">{item.message}</p>
+
+          <div className="review-details">
+            {item.service && <span>{item.service}</span>}
+            {item.reviewDate && <span>{item.reviewDate}</span>}
+          </div>
+
+          <div className="card-footer">
+            <span className="verified">
+              <span className="verified-dot">✓</span>
+              Client Feedback
+            </span>
+            <span className="footer-stars">★★★★★</span>
+          </div>
+        </article>
       ))}
+
+      <style jsx>{`
+        .testimonial-grid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 24px;
+          align-items: stretch;
+        }
+
+        .testimonial-card {
+          display: flex;
+          flex-direction: column;
+          min-width: 0;
+          padding: 28px;
+          background: #ffffff;
+          border: 1px solid #e3ebf5;
+          border-radius: 18px;
+          box-shadow: 0 5px 22px rgba(15, 45, 85, 0.045);
+          transition: transform .25s ease, box-shadow .25s ease,
+            border-color .25s ease;
+        }
+
+        .testimonial-card:hover {
+          transform: translateY(-5px);
+          border-color: #9cc8f4;
+          box-shadow: 0 15px 35px rgba(15, 65, 125, 0.10);
+        }
+
+        .card-top,
+        .client-info,
+        .card-footer {
+          display: flex;
+          align-items: center;
+        }
+
+        .card-top {
+          justify-content: space-between;
+          gap: 12px;
+        }
+
+        .client-info {
+          gap: 13px;
+          min-width: 0;
+        }
+
+        .client-avatar {
+          width: 52px;
+          height: 52px;
+          flex-shrink: 0;
+          display: grid;
+          place-items: center;
+          overflow: hidden;
+          border-radius: 50%;
+          background: #e5f0ff;
+          color: #12468b;
+          font-size: 19px;
+          font-weight: 800;
+        }
+
+        .client-avatar img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+
+        .client-info h3 {
+          margin: 0 0 5px;
+          color: #102e55;
+          font-size: 15px;
+          font-weight: 750;
+        }
+
+        .client-info span {
+          color: #74849a;
+          font-size: 12px;
+          line-height: 1.5;
+        }
+
+        .quote-icon {
+          color: #c9e1ff;
+          font-size: 55px;
+          font-weight: 800;
+          line-height: 1;
+        }
+
+        .stars {
+          margin: 24px 0 13px;
+          color: #f3ae28;
+          font-size: 18px;
+          letter-spacing: 3px;
+        }
+
+        .review-message {
+          flex: 1;
+          margin: 0;
+          color: #52647c;
+          font-size: 14px;
+          line-height: 1.85;
+        }
+
+        .review-details {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          margin-top: 22px;
+        }
+
+        .review-details span {
+          padding: 6px 10px;
+          border-radius: 6px;
+          background: #eff6ff;
+          color: #24558d;
+          font-size: 11px;
+          font-weight: 650;
+        }
+
+        .card-footer {
+          justify-content: space-between;
+          gap: 8px;
+          margin-top: 22px;
+          padding-top: 16px;
+          border-top: 1px solid #edf1f6;
+        }
+
+        .verified {
+          display: flex;
+          align-items: center;
+          gap: 7px;
+          color: #718198;
+          font-size: 11px;
+          font-weight: 650;
+          text-transform: uppercase;
+          letter-spacing: .4px;
+        }
+
+        .verified-dot {
+          display: grid;
+          place-items: center;
+          width: 18px;
+          height: 18px;
+          border-radius: 50%;
+          background: #e8f7ef;
+          color: #15945b;
+          font-size: 11px;
+        }
+
+        .footer-stars {
+          color: #f3ae28;
+          font-size: 12px;
+          letter-spacing: 2px;
+        }
+
+        .empty-reviews {
+          color: #64748b;
+          text-align: center;
+        }
+
+        @media (max-width: 900px) {
+          .testimonial-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+
+        @media (max-width: 600px) {
+          .testimonial-grid {
+            grid-template-columns: 1fr;
+          }
+
+          .testimonial-card {
+            padding: 23px;
+          }
+        }
+      `}</style>
     </div>
   );
 }

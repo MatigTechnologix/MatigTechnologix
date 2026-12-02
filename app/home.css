@@ -102,6 +102,7 @@
   background-size: cover;
   background-position: center;
   background-color: var(--home-blue-dark);
+  background-attachment: fixed;
 }
 
 .home-hero-overlay {
