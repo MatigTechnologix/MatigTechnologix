@@ -1,58 +1,122 @@
+
 import { NextRequest, NextResponse } from "next/server";
-import { Resend } from "resend";
 
-const SURL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const SKEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-
-function sanitize(str: string): string {
-  return str.replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#x27;").trim().slice(0,1000);
+function sanitize(value: unknown): string {
+  return String(value ?? "")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#x27;")
+    .trim()
+    .slice(0, 1000);
 }
 
 export async function POST(req: NextRequest) {
   try {
-    const resend = new Resend(process.env.RESEND_API_KEY);
     const body = await req.json();
-    const { name, email, service, context, honeypot } = body;
 
-    if (honeypot) return NextResponse.json({ success: true });
-    if (!name || !email || !service) return NextResponse.json({ error: "Required fields missing" }, { status: 400 });
+    const {
+      name,
+      email,
+      company,
+      website,
+      service,
+      budget,
+      challenge,
+      source,
+      honeypot,
+    } = body;
 
-    const safeName = sanitize(String(name));
-    const safeEmail = sanitize(String(email));
-    const safeService = sanitize(String(service));
-    const safeContext = sanitize(String(context || ""));
+    // Ignore bot submissions caught by the honeypot.
+    if (honeypot) {
+      return NextResponse.json({ success: true });
+    }
+
+    if (!name || !email || !company || !service || !budget || !challenge) {
+      return NextResponse.json(
+        { error: "Please complete all required fields." },
+        { status: 400 }
+      );
+    }
+
+    const safeName = sanitize(name);
+    const safeEmail = sanitize(email);
+    const safeCompany = sanitize(company);
+    const safeWebsite = sanitize(website);
+    const safeService = sanitize(service);
+    const safeBudget = sanitize(budget);
+    const safeChallenge = sanitize(challenge);
+    const safeSource = sanitize(source);
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(safeEmail)) return NextResponse.json({ error: "Invalid email address" }, { status: 400 });
 
-    await fetch(`${SURL}/rest/v1/ContactMessage`, {
+    if (!emailRegex.test(safeEmail)) {
+      return NextResponse.json(
+        { error: "Invalid email address." },
+        { status: 400 }
+      );
+    }
+
+    if (safeWebsite && !/^https?:\/\/.+/i.test(safeWebsite)) {
+      return NextResponse.json(
+        {
+          error: "Please enter a valid website URL including https://.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const functionUrl = process.env.CRM_CONTACT_FUNCTION_URL;
+    const contactSecret = process.env.CRM_CONTACT_SECRET;
+
+    if (!functionUrl || !contactSecret) {
+      console.error("CRM contact integration environment variables are missing.");
+
+      return NextResponse.json(
+        { error: "Unable to submit your inquiry. Please try again later." },
+        { status: 500 }
+      );
+    }
+
+    const crmResponse = await fetch(functionUrl, {
       method: "POST",
-      headers: { "Content-Type":"application/json", "apikey":SKEY, "Authorization":`Bearer ${SKEY}`, "Prefer":"return=minimal" },
-      body: JSON.stringify({ id: crypto.randomUUID(), name: safeName, email: safeEmail, message: `Service: ${safeService}\n\nContext: ${safeContext || "N/A"}`, read: false, createdAt: new Date().toISOString() })
+      headers: {
+        "Content-Type": "application/json",
+        "x-contact-secret": contactSecret,
+      },
+      body: JSON.stringify({
+        name: safeName,
+        email: safeEmail,
+        company: safeCompany,
+        website: safeWebsite,
+        service: safeService,
+        budget: safeBudget,
+        challenge: safeChallenge,
+        source: safeSource,
+      }),
+      cache: "no-store",
     });
 
-    // Email to admin
-    const emailResult = await resend.emails.send({
-      from: "MATIG Contact <noreply@matigtechnologix.online>",
-      to: "mehboob@matigtechnologix.online",
-      subject: `New inquiry: ${safeService} from ${safeName}`,
-      html: `<div style="font-family:sans-serif;padding:2rem"><h2 style="color:#00f5a0">New Contact Form Submission</h2><p><b>Name:</b> ${safeName}</p><p><b>Email:</b> ${safeEmail}</p><p><b>Service:</b> ${safeService}</p><p><b>Context:</b> ${safeContext || "N/A"}</p></div>`,
-      replyTo: safeEmail,
+    if (!crmResponse.ok) {
+      const error = await crmResponse.text();
+      console.error("CRM contact submission failed:", error);
+
+      return NextResponse.json(
+        { error: "Unable to save your inquiry. Please try again." },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: "Your inquiry has been submitted successfully.",
     });
+  } catch (error) {
+    console.error("Contact API error:", error);
 
-    // Confirmation to client
-    await resend.emails.send({
-      from: "MATIG Technologix <onboarding@resend.dev>",
-      to: safeEmail,
-      subject: "We received your request — MATIG Technologix",
-      html: `<div style="font-family:sans-serif;padding:2rem;background:#0a0f1a;color:#fff"><h2 style="color:#00f5a0">Thank you, ${safeName}!</h2><p>We have received your inquiry about <b>${safeService}</b>.</p><p>Our team will get back to you within 48 hours.</p><br/><p style="color:#8892a4;font-size:0.85rem">— MATIG Technologix Team</p></div>`,
-    });
-
-    console.log("Email result:", JSON.stringify(emailResult));
-    return NextResponse.json({ success: true, emailId: emailResult.data?.id });
-
-  } catch(err) {
-    console.error("Error:", err);
-    return NextResponse.json({ error: "Something went wrong" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Something went wrong. Please try again." },
+      { status: 500 }
+    );
   }
 }
