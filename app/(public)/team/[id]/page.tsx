@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { Footer } from "../../../../components/site";
 
+export const dynamic = "force-dynamic";
+
 type TeamMember = {
   id: string;
   name: string;
