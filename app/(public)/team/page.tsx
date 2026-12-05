@@ -1,7 +1,5 @@
-
 import Link from "next/link";
 import { Footer } from "../../../components/site";
-
 
 type TeamMember = {
   id: string;
@@ -33,7 +31,13 @@ async function getTeamMembers(): Promise<TeamMember[]> {
       return [];
     }
 
-    return await response.json();
+    const data: TeamMember[] = await response.json();
+
+    return data.map((member) => ({
+      ...member,
+      image: member.image?.trim() || null,
+      linkedin: member.linkedin?.trim() || null,
+    }));
   } catch (error) {
     console.error("Team fetch error:", error);
     return [];
@@ -208,7 +212,6 @@ export default async function TeamPage() {
           margin: 17px auto 0;
         }
 
-        /* Five members: 2 on first row, 3 on second */
         .team-grid {
           display: grid;
           grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -464,3 +467,4 @@ export default async function TeamPage() {
     </>
   );
 }
+```

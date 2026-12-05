@@ -1,8 +1,5 @@
-
 import Link from "next/link";
 import { Footer } from "../../../../components/site";
-
-
 
 type TeamMember = {
   id: string;
@@ -35,7 +32,15 @@ async function getMember(id: string): Promise<TeamMember | null> {
     }
 
     const members: TeamMember[] = await response.json();
-    return members[0] ?? null;
+    const member = members[0];
+
+    if (!member) return null;
+
+    return {
+      ...member,
+      image: member.image?.trim() || null,
+      linkedin: member.linkedin?.trim() || null,
+    };
   } catch (error) {
     console.error("Member fetch error:", error);
     return null;
@@ -308,3 +313,4 @@ export default async function TeamMemberProfile({
     </>
   );
 }
+```
