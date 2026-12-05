@@ -4,47 +4,139 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { Footer, CTA } from "../../../../components/site";
+import { Footer } from "../../../../components/site";
 
 const SURL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const SKEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-const H = { apikey: SKEY, Authorization: `Bearer ${SKEY}` };
+
+const H = {
+  apikey: SKEY,
+  Authorization: `Bearer ${SKEY}`,
+};
+
+type CaseStudy = {
+  id: string;
+  title: string;
+  slug: string;
+  detail: string | null;
+  image: string | null;
+  industry: string | null;
+  service: string | null;
+  summary: string | null;
+  challenge: string | null;
+  approach: string | null;
+  result_1_number: string | null;
+  result_1_label: string | null;
+  result_2_number: string | null;
+  result_2_label: string | null;
+  result_3_number: string | null;
+  result_3_label: string | null;
+  client_quote: string | null;
+  client_name: string | null;
+  client_title: string | null;
+  client_company: string | null;
+  client_country: string | null;
+};
 
 export default function CaseStudyDetail() {
-  const { slug } = useParams<{ slug: string }>();
-  const [item, setItem] = useState<any>(null);
+  const params = useParams();
+  const slug = params.slug as string;
+
+  const [study, setStudy] = useState<CaseStudy | null>(null);
   const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
-    fetch(`${SURL}/rest/v1/CaseStudy?slug=eq.${encodeURIComponent(slug)}`, {
-      headers: H,
-      cache: "no-store",
-    })
-      .then((r) => r.json())
-      .then((data) => {
-        setItem(Array.isArray(data) && data.length ? data[0] : null);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
+    if (!slug) return;
+
+    let active = true;
+
+    async function loadStudy() {
+      try {
+        const response = await fetch(
+          `${SURL}/rest/v1/CaseStudy?select=*&slug=eq.${encodeURIComponent(
+            slug
+          )}&status=eq.Published&limit=1`,
+          { headers: H, cache: "no-store" }
+        );
+
+        if (!response.ok) {
+          throw new Error("Unable to load case study");
+        }
+
+        const data = await response.json();
+
+        if (!active) return;
+
+        if (Array.isArray(data) && data.length > 0) {
+          setStudy(data[0]);
+        } else {
+          setNotFound(true);
+        }
+      } catch (error) {
+        console.error("Case study detail error:", error);
+        if (active) setNotFound(true);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    loadStudy();
+
+    return () => {
+      active = false;
+    };
   }, [slug]);
+
+  const results = study
+    ? [
+        { number: study.result_1_number, label: study.result_1_label },
+        { number: study.result_2_number, label: study.result_2_label },
+        { number: study.result_3_number, label: study.result_3_label },
+      ].filter((item) => item.number || item.label)
+    : [];
+
+  const clientDisplay =
+    study?.client_name ||
+    study?.client_company ||
+    "";
+
+  const clientInitials = clientDisplay
+    ? clientDisplay
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((word) => word[0])
+        .join("")
+        .toUpperCase()
+    : "";
+
+  const clientDescription = [
+    study?.client_title,
+    study?.client_company,
+    study?.client_country,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   if (loading) {
     return (
       <>
-        <main className="case-detail"><p className="case-loading">Loading case study...</p></main>
+        <main className="detail-state">Loading case study...</main>
         <Footer />
       </>
     );
   }
 
-  if (!item) {
+  if (notFound || !study) {
     return (
       <>
-        <main className="case-detail">
-          <div className="case-container case-not-found">
-            <h1>Case Study Not Found</h1>
-            <Link href="/case-studies">← Back to Case Studies</Link>
-          </div>
+        <main className="detail-state">
+          <h1>Case Study Not Found</h1>
+          <p>This case study may have been removed or is not published.</p>
+          <Link href="/case-studies" className="detail-back-btn">
+            ← Back to Case Studies
+          </Link>
         </main>
         <Footer />
       </>
@@ -53,671 +145,1211 @@ export default function CaseStudyDetail() {
 
   return (
     <>
-      <main className="case-detail">
+      <main className="detail-page">
 
-        {/* HERO */}
-        <section className="case-hero">
-          <div className="case-hero-glow" />
-          <div className="case-container case-hero-layout">
-            <div className="case-hero-copy">
-              <Link href="/case-studies" className="case-back">
-                ← Back to Case Studies
-              </Link>
+        {/* ADVANCED HERO */}
+        <section className="detail-hero">
+          <div className="detail-container">
 
-              <span className="case-badge">CASE STUDY</span>
+            <div className="detail-hero-grid">
 
-              <h1>{item.title}</h1>
+              {/* LEFT CONTENT */}
+              <div className="detail-hero-left">
 
-              <p>
-                Real challenges. Thoughtful solutions. Meaningful results.
-              </p>
-
-              <div className="case-hero-line" />
-            </div>
-
-            <div className="case-hero-art">
-              <div className="case-art-glow" />
-              <div className="case-laptop">
-                <div className="case-laptop-screen">
-                  <div className="case-screen-top">
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-                  <div className="case-bug-icon">
-                    <svg viewBox="0 0 100 100" fill="none">
-                      <path d="M50 22V12M37 27L27 17M63 27L73 17M23 42H10M77 42H90M24 65H10M76 65H90M50 78V88" stroke="#40B7FF" strokeWidth="5" strokeLinecap="round"/>
-                      <path d="M50 25C35 25 27 37 27 54V69H73V54C73 37 65 25 50 25Z" stroke="#40B7FF" strokeWidth="5"/>
-                      <path d="M27 47H73M27 59H73M38 28L32 17M62 28L68 17" stroke="#40B7FF" strokeWidth="4" strokeLinecap="round"/>
-                      <circle cx="41" cy="39" r="3" fill="#40B7FF"/>
-                      <circle cx="59" cy="39" r="3" fill="#40B7FF"/>
-                    </svg>
-                  </div>
-                  <div className="case-screen-label">QUALITY ASSURANCE</div>
+                {/* BACK NAVIGATION */}
+                <div className="detail-back-wrapper">
+                  <Link href="/case-studies" className="detail-back">
+                    <span className="detail-back-arrow">←</span>
+                    <span>Back to Case Studies</span>
+                  </Link>
                 </div>
-                <div className="case-laptop-base" />
-              </div>
 
-              <div className="case-floating-card case-check-card">
-                <span>✓</span> Testing Complete
-              </div>
-              <div className="case-floating-card case-chart-card">
-                <div className="case-chart-bars">
-                  <i /><i /><i /><i /><i />
+                {/* TAGS */}
+                <div className="detail-tags">
+                  {study.industry && (
+                    <span className="detail-tag detail-tag-industry">
+                      {study.industry}
+                    </span>
+                  )}
+
+                  {study.service && (
+                    <span className="detail-tag detail-tag-service">
+                      {study.service}
+                    </span>
+                  )}
                 </div>
-                Performance
+
+                {/* TITLE */}
+                <h1>
+                  {study.title.split(
+                    /(\$[\d,]+(?:\.\d+)?\+?|\d+(?:[.,]\d+)?%?)/g
+                  ).map((part, index) =>
+                    /(\$[\d,]+|\d)/.test(part) ? (
+                      <span
+                        className="detail-title-highlight"
+                        key={index}
+                      >
+                        {part}
+                      </span>
+                    ) : (
+                      part
+                    )
+                  )}
+                </h1>
+
+                {/* SUMMARY */}
+                {(study.summary || study.detail) && (
+                  <p className="detail-hero-summary">
+                    {study.summary || study.detail}
+                  </p>
+                )}
+
+                {/* THREE RESULT BOXES */}
+                {results.length > 0 && (
+                  <div className="detail-hero-results">
+                    {results.slice(0, 3).map((result, index) => (
+                      <div className="detail-hero-result" key={index}>
+                        {result.number && (
+                          <strong>{result.number}</strong>
+                        )}
+
+                        {result.label && (
+                          <span>{result.label}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-            </div>
-          </div>
-        </section>
 
-        {/* PROJECT OVERVIEW */}
-        <section className="case-overview">
-          <div className="case-container case-overview-grid">
+              {/* RIGHT GLASS RESULT CARD */}
+              {results.length > 0 && (
+                <div className="detail-hero-right">
 
-            <div className="case-project-image">
-              {item.image ? (
-                <img src={item.image} alt={item.title} />
-              ) : (
-                <div className="case-image-placeholder">
-                  <span>MATIG</span>
-                  <strong>Project Showcase</strong>
+                  <div className="detail-glow detail-glow-blue" />
+                  <div className="detail-glow detail-glow-teal" />
+
+                  <div className="detail-outcome-card">
+
+                    <div className="detail-outcome-heading">
+                      <span>PROJECT OUTCOME</span>
+                      <div />
+                    </div>
+
+                    <div className="detail-outcome-list">
+                      {results.slice(0, 3).map((result, index) => (
+                        <div
+                          className="detail-outcome-row"
+                          key={index}
+                        >
+                          <span className="detail-outcome-label">
+                            {result.label || "Project Result"}
+                          </span>
+
+                          <strong className="detail-outcome-value">
+                            {result.number || "—"}
+                          </strong>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* CLIENT INFORMATION */}
+                    <div className="detail-outcome-footer">
+
+                      {clientInitials ? (
+                        <div className="detail-client-avatar">
+                          {clientInitials}
+                        </div>
+                      ) : (
+                        <div className="detail-client-avatar detail-client-avatar-default">
+                          ✓
+                        </div>
+                      )}
+
+                      <div className="detail-outcome-client">
+                        <strong>
+                          {clientDisplay || "Project Outcomes"}
+                        </strong>
+
+                        <span>
+                          {clientDescription ||
+                            [study.industry, study.service]
+                              .filter(Boolean)
+                              .join(" · ") ||
+                            "Case Study"}
+                        </span>
+                      </div>
+                    </div>
+
+                  </div>
                 </div>
               )}
+
+            </div>
+          </div>
+        </section>
+
+        {/* IMAGE */}
+        {study.image && (
+          <section className="detail-image-section">
+            <div className="detail-container">
+              <img
+                src={study.image}
+                alt={study.title}
+                className="detail-cover-image"
+              />
+            </div>
+          </section>
+        )}
+
+        {/* CONTENT */}
+        <section className="detail-content-section">
+          <div className="detail-container detail-layout">
+
+            <div className="detail-main">
+
+              {/* CHALLENGE */}
+              {study.challenge && (
+                <div className="detail-section">
+                  <span className="detail-eyebrow">THE CHALLENGE</span>
+                  <h2>The Challenge</h2>
+                  <p>{study.challenge}</p>
+                </div>
+              )}
+
+              {/* APPROACH */}
+              {study.approach && (
+                <div className="detail-section">
+                  <span className="detail-eyebrow">OUR APPROACH</span>
+                  <h2>Our Approach</h2>
+                  <p>{study.approach}</p>
+                </div>
+              )}
+
+              {/* RESULTS */}
+              {results.length > 0 && (
+                <div className="detail-section">
+                  <span className="detail-eyebrow">THE OUTCOME</span>
+                  <h2>Results That Matter</h2>
+
+                  <div className="detail-results">
+                    {results.map((result, index) => (
+                      <div className="detail-result-card" key={index}>
+                        {result.number && (
+                          <strong>{result.number}</strong>
+                        )}
+
+                        {result.label && (
+                          <span>{result.label}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* CLIENT TESTIMONIAL */}
+              {study.client_quote && (
+                <div className="detail-testimonial">
+                  <span className="detail-eyebrow">CLIENT FEEDBACK</span>
+                  <blockquote>“{study.client_quote}”</blockquote>
+
+                  {(study.client_name ||
+                    study.client_company ||
+                    study.client_title ||
+                    study.client_country) && (
+                    <div className="detail-client">
+                      {study.client_name && (
+                        <strong>{study.client_name}</strong>
+                      )}
+
+                      {[study.client_title, study.client_company]
+                        .filter(Boolean)
+                        .join(" · ") && (
+                        <span>
+                          {[study.client_title, study.client_company]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      )}
+
+                      {study.client_country && (
+                        <span>{study.client_country}</span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
             </div>
 
-            <div className="case-overview-copy">
-              <span className="case-section-label">THE PROJECT</span>
-              <h2>Overview & Results</h2>
-              <div className="case-description">{item.detail}</div>
+            {/* SIDEBAR */}
+            <aside className="detail-sidebar">
+              <div className="detail-sidebar-card">
+                <h3>Interested in this service?</h3>
 
-              <div className="case-result-callout">
-                <span className="case-result-icon">✓</span>
                 <p>
-                  <strong>Project Impact:</strong> A focused solution built
-                  around the client's needs, quality, and measurable outcomes.
+                  Let's discuss how we can help your business grow.
                 </p>
+
+                <Link href="/contact" className="detail-sidebar-btn">
+                  Book a Call
+                </Link>
+
+                <Link
+                  href="/contact"
+                  className="detail-sidebar-sample-btn"
+                >
+                  Get a Sample
+                </Link>
               </div>
-            </div>
+            </aside>
 
           </div>
         </section>
 
-        {/* KEY RESULTS */}
-        <section className="case-results-section">
-          <div className="case-container case-results">
-            <div className="case-results-heading">
-              <h2>Key Results</h2>
-              <p>Meaningful impact through thoughtful execution.</p>
-              <span />
-            </div>
+        {/* BOTTOM CTA */}
+        <section className="detail-bottom-cta">
+          <div className="detail-container">
+            <div className="detail-bottom-card">
 
-            <div className="case-result-item">
-              <div className="case-result-symbol">✓</div>
-              <strong>Quality</strong>
-              <span>Reliable delivery</span>
-            </div>
+              <div className="detail-bottom-copy">
+                <h2>Facing a similar challenge?</h2>
+                <p>Let's talk about your situation.</p>
+              </div>
 
-            <div className="case-result-item">
-              <div className="case-result-symbol">↗</div>
-              <strong>Growth</strong>
-              <span>Better performance</span>
-            </div>
+              <div className="detail-bottom-actions">
+                <Link href="/contact" className="detail-bottom-btn">
+                  Book a Free Call
+                </Link>
 
-            <div className="case-result-item">
-              <div className="case-result-symbol">⚡</div>
-              <strong>Impact</strong>
-              <span>Lasting results</span>
-            </div>
-          </div>
-        </section>
+                <Link
+                  href="/contact"
+                  className="detail-bottom-sample-btn"
+                >
+                  Get a Free Sample
+                </Link>
+              </div>
 
-        {/* CTA */}
-        <section className="case-bottom-cta">
-          <div className="case-cta-inner">
-            <div>
-              <h2>Ready to build something better?</h2>
-              <p>Let's partner to create quality, performance, and growth.</p>
             </div>
-            <Link href="/contact" className="case-cta-button">
-              Discuss Your Project →
-            </Link>
           </div>
         </section>
 
       </main>
 
+      <Footer />
+
       <style jsx>{`
-        .case-detail {
-          background: #fff;
-          color: #10264b;
-          overflow: hidden;
+
+        /* =====================================
+           GLOBAL
+        ===================================== */
+
+        .detail-page {
+          background: #ffffff;
+          color: #0f172a;
         }
 
-        .case-container {
-          width: min(1200px, calc(100% - 64px));
+        .detail-container {
+          width: min(1460px, calc(100% - 80px));
           margin: 0 auto;
         }
 
-        /* HERO */
-        .case-hero {
+        /* =====================================
+           ADVANCED HERO
+        ===================================== */
+
+        .detail-hero {
           position: relative;
+          isolation: isolate;
           overflow: hidden;
-          background: linear-gradient(115deg, #061b39 0%, #082d68 60%, #0756cb 100%);
-          color: white;
-          padding: 55px 0 65px;
-        }
-
-        .case-hero-glow {
-          position: absolute;
-          width: 650px;
-          height: 650px;
-          right: -100px;
-          top: -250px;
-          border: 1px solid rgba(65, 163, 255, .3);
-          border-radius: 50%;
-          box-shadow: 0 0 0 70px rgba(65,163,255,.04),
-                      0 0 0 140px rgba(65,163,255,.035);
-        }
-
-        .case-hero-layout {
-          display: grid;
-          grid-template-columns: 1.1fr .9fr;
-          align-items: center;
-          gap: 35px;
-          position: relative;
-          z-index: 1;
-        }
-
-        .case-back {
-          display: block;
-          color: #76c4ff;
-          text-decoration: none;
-          font-size: 14px;
-          margin-bottom: 38px;
-        }
-
-        .case-badge {
-          display: inline-block;
-          padding: 9px 17px;
-          background: rgba(30, 111, 224, .3);
-          border: 1px solid rgba(110,190,255,.2);
-          border-radius: 30px;
-          color: #d6eaff;
-          font-size: 12px;
-          font-weight: 800;
-          letter-spacing: 2px;
-        }
-
-        .case-hero h1 {
-          font-size: clamp(36px, 4.5vw, 56px);
-          line-height: 1.13;
-          letter-spacing: -1.8px;
-          font-weight: 800;
-          color: white;
-          margin: 22px 0;
-          max-width: 650px;
-        }
-
-        .case-hero-copy > p {
-          font-size: 17px;
-          line-height: 1.7;
-          color: #d4e5fb;
-        }
-
-        .case-hero-line {
-          width: 65px;
-          height: 5px;
-          border-radius: 5px;
-          background: #1684ff;
-          margin-top: 28px;
-        }
-
-        /* HERO ILLUSTRATION */
-        .case-hero-art {
-          position: relative;
-          min-height: 310px;
+          min-height: 85vh;
           display: flex;
           align-items: center;
-          justify-content: center;
+          padding: 65px 0 85px;
+          color: #ffffff;
+
+          background-color: #0f172a;
+
+          background-image:
+            radial-gradient(
+              600px circle at top right,
+              rgba(37, 99, 235, 0.15),
+              transparent
+            ),
+            linear-gradient(
+              rgba(37, 99, 235, 0.035) 1px,
+              transparent 1px
+            ),
+            linear-gradient(
+              90deg,
+              rgba(37, 99, 235, 0.035) 1px,
+              transparent 1px
+            );
+
+          background-size:
+            auto,
+            40px 40px,
+            40px 40px;
         }
 
-        .case-art-glow {
+        .detail-hero::before {
+          content: "";
           position: absolute;
-          width: 300px;
-          height: 240px;
-          background: #087bff;
+          z-index: -1;
+          width: 450px;
+          height: 450px;
+          right: -220px;
+          top: -240px;
+          border-radius: 50%;
+          background: rgba(37, 99, 235, 0.2);
           filter: blur(100px);
-          opacity: .3;
+          pointer-events: none;
         }
 
-        .case-laptop {
-          position: relative;
-          width: 90%;
-          z-index: 1;
-          transform: perspective(900px) rotateY(-9deg);
+        .detail-hero::after {
+          content: "";
+          position: absolute;
+          z-index: -1;
+          width: 350px;
+          height: 350px;
+          left: -220px;
+          bottom: -230px;
+          border-radius: 50%;
+          background: rgba(0, 194, 168, 0.13);
+          filter: blur(100px);
+          pointer-events: none;
         }
 
-        .case-laptop-screen {
-          height: 220px;
-          border: 8px solid #789ac5;
-          border-bottom: 13px solid #436b9e;
-          border-radius: 15px 15px 5px 5px;
-          background: linear-gradient(145deg,#071c3d,#0b4388);
-          box-shadow: 0 20px 45px rgba(0,0,0,.35);
+        .detail-hero-grid {
+          display: grid;
+          grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+          align-items: center;
+          gap: 55px;
+        }
+
+        /* =====================================
+           LEFT SIDE
+        ===================================== */
+
+        .detail-hero-left {
+          min-width: 0;
+          width: 100%;
+        }
+
+        /* BACK LINK */
+
+        .detail-back-wrapper {
+          display: block;
+          width: 100%;
+          margin-bottom: 42px;
+        }
+
+        .detail-back {
+          display: inline-flex;
+          align-items: center;
+          gap: 10px;
+          color: #60a5fa;
+          font-size: 14px;
+          font-weight: 600;
+          text-decoration: none;
+          transition: color 0.2s ease;
+        }
+
+        .detail-back-arrow {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 26px;
+          line-height: 1;
+          transition: transform 0.2s ease;
+        }
+
+        .detail-back:hover {
+          color: #ffffff;
+        }
+
+        .detail-back:hover .detail-back-arrow {
+          transform: translateX(-5px);
+        }
+
+        /* TAGS */
+
+        .detail-tags {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          margin-bottom: 24px;
+        }
+
+        .detail-tag {
+          display: inline-flex;
+          align-items: center;
+          padding: 5px 12px;
+          border-radius: 6px;
+          font-size: 11px;
+          font-weight: 700;
+          letter-spacing: 1px;
+          text-transform: uppercase;
+        }
+
+        .detail-tag-industry {
+          color: #93c5fd;
+          background: rgba(37, 99, 235, 0.12);
+          border: 1px solid rgba(96, 165, 250, 0.55);
+        }
+
+        .detail-tag-service {
+          color: #e2e8f0;
+          background: rgba(255, 255, 255, 0.07);
+          border: 1px solid rgba(255, 255, 255, 0.35);
+        }
+
+        /* HEADING */
+
+        .detail-hero h1 {
+          max-width: 680px;
+          color: #ffffff;
+          font-size: clamp(38px, 4.4vw, 60px);
+          font-weight: 850;
+          line-height: 1.1;
+          letter-spacing: -1.8px;
+          margin: 0 0 23px;
+          overflow-wrap: break-word;
+        }
+
+        .detail-title-highlight {
+          color: #60a5fa;
+        }
+
+        /* SUMMARY */
+
+        .detail-hero-summary {
+          max-width: 550px;
+          color: rgba(255, 255, 255, 0.65);
+          font-size: 17px;
+          font-weight: 400;
+          line-height: 1.75;
+          margin: 0 0 38px;
+        }
+
+        /* =====================================
+           HERO RESULT BOXES
+        ===================================== */
+
+        .detail-hero-results {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 12px;
+          width: 100%;
+        }
+
+        .detail-hero-result {
+          min-width: 0;
           display: flex;
           flex-direction: column;
-          align-items: center;
           justify-content: center;
-          position: relative;
-        }
-
-        .case-screen-top {
-          position: absolute;
-          top: 13px;
-          left: 15px;
-          display: flex;
-          gap: 6px;
-        }
-
-        .case-screen-top span {
-          width: 7px;
-          height: 7px;
-          background: #67caff;
-          border-radius: 50%;
-        }
-
-        .case-bug-icon {
-          width: 90px;
-          height: 90px;
-        }
-
-        .case-bug-icon svg {
-          width: 100%;
-          height: 100%;
-        }
-
-        .case-screen-label {
-          color: #a9d7ff;
-          font-size: 10px;
-          letter-spacing: 3px;
-          margin-top: 12px;
-        }
-
-        .case-laptop-base {
-          width: 112%;
-          height: 13px;
-          margin-left: -6%;
-          background: linear-gradient(#c4d9f3,#6484ac);
-          border-radius: 2px 2px 12px 12px;
-        }
-
-        .case-floating-card {
-          position: absolute;
-          z-index: 2;
-          padding: 14px 17px;
-          background: rgba(33,92,165,.8);
-          border: 1px solid rgba(151,202,255,.5);
-          border-radius: 12px;
-          color: white;
-          font-size: 12px;
-          box-shadow: 0 12px 30px rgba(0,0,0,.2);
-          backdrop-filter: blur(10px);
-        }
-
-        .case-check-card {
-          top: 28px;
-          left: -5px;
-        }
-
-        .case-check-card span {
-          color: #31e5c0;
-          font-size: 18px;
-          margin-right: 7px;
-        }
-
-        .case-chart-card {
-          right: -5px;
-          bottom: 30px;
-        }
-
-        .case-chart-bars {
-          display: flex;
-          align-items: end;
           gap: 7px;
-          height: 43px;
-          margin-bottom: 8px;
+          padding: 20px 15px;
+          border: 1px solid rgba(255, 255, 255, 0.11);
+          border-radius: 12px;
+          background: rgba(255, 255, 255, 0.045);
+          backdrop-filter: blur(12px);
+          transition:
+            background 0.25s ease,
+            border-color 0.25s ease,
+            transform 0.25s ease;
         }
 
-        .case-chart-bars i {
-          width: 12px;
-          border-radius: 3px 3px 0 0;
-          background: #40b9ff;
+        .detail-hero-result:hover {
+          background: rgba(37, 99, 235, 0.15);
+          border-color: rgba(96, 165, 250, 0.55);
+          transform: translateY(-3px);
         }
 
-        .case-chart-bars i:nth-child(1) { height: 35%; }
-        .case-chart-bars i:nth-child(2) { height: 55%; }
-        .case-chart-bars i:nth-child(3) { height: 48%; }
-        .case-chart-bars i:nth-child(4) { height: 75%; }
-        .case-chart-bars i:nth-child(5) { height: 100%; }
-
-        /* OVERVIEW */
-        .case-overview {
-          padding: 75px 0 65px;
+        .detail-hero-result strong {
+          color: #ffffff;
+          font-size: clamp(23px, 2.5vw, 34px);
+          line-height: 1.15;
+          font-weight: 850;
+          overflow-wrap: anywhere;
         }
 
-        .case-overview-grid {
-          display: grid;
-          grid-template-columns: 1.05fr .95fr;
-          align-items: center;
-          gap: 48px;
+        .detail-hero-result span {
+          color: rgba(255, 255, 255, 0.6);
+          font-size: 11px;
+          font-weight: 600;
+          line-height: 1.5;
+          letter-spacing: 0.5px;
+          text-transform: uppercase;
+          overflow-wrap: anywhere;
         }
 
-        .case-project-image {
-          height: 370px;
-          border-radius: 18px;
-          overflow: hidden;
-          background: #eaf1fc;
-          box-shadow: 0 15px 35px rgba(12,42,85,.12);
-        }
+        /* =====================================
+           RIGHT SIDE - GLASS CARD
+        ===================================== */
 
-        .case-project-image img {
+        .detail-hero-right {
+          position: relative;
+          min-width: 0;
           width: 100%;
-          height: 100%;
-          object-fit: cover;
+          padding: 20px 0;
         }
 
-        .case-image-placeholder {
-          height: 100%;
+        .detail-glow {
+          position: absolute;
+          z-index: 0;
+          border-radius: 50%;
+          pointer-events: none;
+        }
+
+        .detail-glow-blue {
+          width: 80px;
+          height: 80px;
+          top: 0;
+          right: -15px;
+          background: rgba(37, 99, 235, 0.65);
+          filter: blur(30px);
+        }
+
+        .detail-glow-teal {
+          width: 60px;
+          height: 60px;
+          bottom: 0;
+          left: -15px;
+          background: rgba(0, 194, 168, 0.35);
+          filter: blur(24px);
+        }
+
+        .detail-outcome-card {
+          position: relative;
+          z-index: 1;
+          padding: 32px;
+          border: 1px solid rgba(255, 255, 255, 0.13);
+          border-radius: 20px;
+          background: rgba(255, 255, 255, 0.045);
+          backdrop-filter: blur(20px);
+          -webkit-backdrop-filter: blur(20px);
+          box-shadow:
+            0 25px 70px rgba(0, 0, 0, 0.22),
+            inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+
+        /* CARD HEADING */
+
+        .detail-outcome-heading {
+          display: flex;
+          align-items: center;
+          gap: 18px;
+          margin-bottom: 20px;
+        }
+
+        .detail-outcome-heading span {
+          flex-shrink: 0;
+          color: #60a5fa;
+          font-size: 12px;
+          font-weight: 800;
+          letter-spacing: 1.5px;
+        }
+
+        .detail-outcome-heading div {
+          flex: 1;
+          height: 1px;
+          background: rgba(255, 255, 255, 0.16);
+        }
+
+        /* OUTCOME ROWS */
+
+        .detail-outcome-list {
+          display: flex;
+          flex-direction: column;
+        }
+
+        .detail-outcome-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 15px;
+          min-height: 84px;
+          padding: 17px 0;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.13);
+        }
+
+        .detail-outcome-label {
+          color: #cbd5e1;
+          font-size: 16px;
+          font-weight: 500;
+          line-height: 1.5;
+        }
+
+        .detail-outcome-value {
+          flex-shrink: 0;
+          color: #ffffff;
+          font-size: 29px;
+          font-weight: 850;
+          letter-spacing: -0.7px;
+          text-align: right;
+          overflow-wrap: anywhere;
+        }
+
+        /* CLIENT FOOTER */
+
+        .detail-outcome-footer {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          margin-top: 25px;
+        }
+
+        .detail-client-avatar {
           display: flex;
           align-items: center;
           justify-content: center;
+          flex-shrink: 0;
+          width: 56px;
+          height: 56px;
+          border-radius: 50%;
+          background: #2563eb;
+          color: #ffffff;
+          font-size: 18px;
+          font-weight: 850;
+        }
+
+        .detail-client-avatar-default {
+          background: rgba(37, 99, 235, 0.25);
+          border: 1px solid rgba(96, 165, 250, 0.4);
+        }
+
+        .detail-outcome-client {
+          display: flex;
+          flex-direction: column;
+          gap: 5px;
+          min-width: 0;
+        }
+
+        .detail-outcome-client strong {
+          color: #ffffff;
+          font-size: 14px;
+          font-weight: 750;
+          overflow-wrap: anywhere;
+        }
+
+        .detail-outcome-client span {
+          color: #aabbd2;
+          font-size: 12px;
+          line-height: 1.5;
+        }
+
+        /* =====================================
+           IMAGE
+        ===================================== */
+
+        .detail-image-section {
+          padding-top: 45px;
+          background: #ffffff;
+        }
+
+        .detail-cover-image {
+          display: block;
+          width: 100%;
+          max-height: 520px;
+          object-fit: cover;
+          border-radius: 16px;
+          border: 1px solid #e2e8f0;
+        }
+
+        /* =====================================
+           CONTENT
+        ===================================== */
+
+        .detail-content-section {
+          padding: 85px 0;
+        }
+
+        .detail-layout {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) 310px;
+          gap: 65px;
+          align-items: start;
+        }
+
+        .detail-main {
+          min-width: 0;
+        }
+
+        .detail-section {
+          padding-bottom: 40px;
+          margin-bottom: 40px;
+          border-bottom: 1px solid #e2e8f0;
+        }
+
+        .detail-eyebrow {
+          display: inline-block;
+          color: #2563eb;
+          font-size: 11px;
+          font-weight: 850;
+          letter-spacing: 1.6px;
+        }
+
+        .detail-section h2 {
+          color: #0f172a;
+          font-size: 28px;
+          font-weight: 850;
+          letter-spacing: -0.7px;
+          margin: 12px 0 17px;
+        }
+
+        .detail-section > p {
+          color: #64748b;
+          font-size: 15px;
+          line-height: 1.9;
+          white-space: pre-line;
+          margin: 0;
+        }
+
+        /* BODY RESULTS */
+
+        .detail-results {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 13px;
+          margin-top: 25px;
+        }
+
+        .detail-result-card {
+          min-width: 0;
+          padding: 23px 17px;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          border-radius: 12px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+
+        .detail-result-card strong {
+          color: #2563eb;
+          font-size: 27px;
+          font-weight: 850;
+          overflow-wrap: anywhere;
+        }
+
+        .detail-result-card span {
+          color: #64748b;
+          font-size: 12px;
+          line-height: 1.5;
+        }
+
+        /* TESTIMONIAL */
+
+        .detail-testimonial {
+          padding: 30px;
+          border-radius: 15px;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+        }
+
+        .detail-testimonial blockquote {
+          color: #17243a;
+          font-size: 19px;
+          font-weight: 650;
+          line-height: 1.7;
+          margin: 17px 0 23px;
+        }
+
+        .detail-client {
+          display: flex;
+          flex-direction: column;
+          gap: 5px;
+        }
+
+        .detail-client strong {
+          color: #0f172a;
+          font-size: 14px;
+        }
+
+        .detail-client span {
+          color: #64748b;
+          font-size: 12px;
+        }
+
+        /* =====================================
+           SIDEBAR
+        ===================================== */
+
+        .detail-sidebar {
+          position: sticky;
+          top: 30px;
+        }
+
+        .detail-sidebar-card {
+          padding: 28px;
+          border-radius: 16px;
+          background: #2563eb;
+          color: #ffffff;
+        }
+
+        .detail-sidebar-card h3 {
+          color: #ffffff;
+          font-size: 20px;
+          font-weight: 850;
+          line-height: 1.4;
+          margin: 0 0 12px;
+        }
+
+        .detail-sidebar-card > p {
+          color: #dbeafe;
+          font-size: 14px;
+          line-height: 1.8;
+          margin: 0 0 23px;
+        }
+
+        .detail-sidebar-btn,
+        .detail-sidebar-sample-btn {
+          display: flex;
+          width: 100%;
+          min-height: 46px;
+          justify-content: center;
+          align-items: center;
+          padding: 12px 15px;
+          border-radius: 8px;
+          font-size: 13px;
+          font-weight: 850;
+          text-align: center;
+          text-decoration: none;
+          transition: 0.2s ease;
+          box-sizing: border-box;
+        }
+
+        .detail-sidebar-btn {
+          background: #ffffff;
+          color: #2563eb;
+          margin-bottom: 12px;
+        }
+
+        .detail-sidebar-btn:hover {
+          background: #eff6ff;
+        }
+
+        .detail-sidebar-sample-btn {
+          background: transparent;
+          border: 2px solid #ffffff;
+          color: #ffffff;
+        }
+
+        .detail-sidebar-sample-btn:hover {
+          background: rgba(255, 255, 255, 0.12);
+        }
+
+        /* =====================================
+           BOTTOM CTA
+        ===================================== */
+
+        .detail-bottom-cta {
+          padding: 0 0 85px;
+        }
+
+        .detail-bottom-card {
+          padding: 48px 45px;
+          border-radius: 18px;
+          background: #2563eb;
+          color: #ffffff;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 35px;
+        }
+
+        .detail-bottom-copy {
+          flex: 1;
+        }
+
+        .detail-bottom-card h2 {
+          color: #ffffff;
+          font-size: clamp(28px, 4vw, 36px);
+          font-weight: 850;
+          letter-spacing: -1px;
+          line-height: 1.2;
+          margin: 0 0 12px;
+        }
+
+        .detail-bottom-copy p {
+          color: rgba(255, 255, 255, 0.8);
+          font-size: 16px;
+          line-height: 1.8;
+          margin: 0;
+        }
+
+        .detail-bottom-actions {
+          display: flex;
           flex-direction: column;
           gap: 12px;
-          background: linear-gradient(135deg,#0b2450,#1269d4);
-          color: white;
-        }
-
-        .case-image-placeholder span {
-          letter-spacing: 5px;
-          font-weight: 800;
-        }
-
-        .case-image-placeholder strong {
-          font-size: 28px;
-        }
-
-        .case-section-label {
-          color: #0866e5;
-          font-size: 12px;
-          font-weight: 800;
-          letter-spacing: 2px;
-        }
-
-        .case-overview-copy h2 {
-          font-size: 34px;
-          line-height: 1.2;
-          color: #10264b;
-          margin: 12px 0 18px;
-          font-weight: 800;
-        }
-
-        .case-description {
-          font-size: 15px;
-          line-height: 1.85;
-          color: #43536c;
-          white-space: pre-wrap;
-        }
-
-        .case-result-callout {
-          display: flex;
-          align-items: center;
-          gap: 15px;
-          background: #eaf2ff;
-          border-radius: 13px;
-          padding: 18px;
-          margin-top: 23px;
-        }
-
-        .case-result-icon {
+          width: 220px;
           flex-shrink: 0;
-          display: grid;
-          place-items: center;
-          width: 42px;
-          height: 42px;
-          background: #d4e5ff;
-          color: #0866e5;
-          border-radius: 50%;
-          font-size: 22px;
-          font-weight: 800;
         }
 
-        .case-result-callout p {
-          color: #163c76;
-          font-size: 13px;
-          line-height: 1.7;
-          margin: 0;
-        }
-
-        /* RESULTS */
-        .case-results-section {
-          padding: 0 0 65px;
-        }
-
-        .case-results {
-          display: grid;
-          grid-template-columns: 1.1fr repeat(3, 1fr);
+        .detail-bottom-btn,
+        .detail-bottom-sample-btn {
+          display: flex;
+          justify-content: center;
           align-items: center;
-          background: linear-gradient(110deg,#f3f7ff,#e8f0ff);
-          border-radius: 18px;
-          padding: 28px 35px;
+          min-height: 46px;
+          padding: 12px 17px;
+          border-radius: 8px;
+          font-size: 13px;
+          font-weight: 850;
+          text-align: center;
+          text-decoration: none;
+          transition: 0.2s ease;
         }
 
-        .case-results-heading h2 {
-          font-size: 29px;
-          color: #10264b;
-          margin: 0 0 8px;
+        .detail-bottom-btn {
+          background: #ffffff;
+          color: #2563eb;
         }
 
-        .case-results-heading p {
-          font-size: 14px;
-          line-height: 1.6;
-          color: #536783;
+        .detail-bottom-btn:hover {
+          background: #eff6ff;
         }
 
-        .case-results-heading > span {
-          display: block;
-          width: 55px;
-          height: 4px;
-          background: #0876f9;
-          border-radius: 5px;
+        .detail-bottom-sample-btn {
+          background: transparent;
+          border: 2px solid #ffffff;
+          color: #ffffff;
         }
 
-        .case-result-item {
-          min-height: 115px;
-          border-left: 1px solid #cbd9ef;
+        .detail-bottom-sample-btn:hover {
+          background: rgba(255, 255, 255, 0.12);
+        }
+
+        /* =====================================
+           LOADING / NOT FOUND
+        ===================================== */
+
+        .detail-state {
+          min-height: 55vh;
           display: flex;
           flex-direction: column;
-          align-items: center;
           justify-content: center;
-          gap: 6px;
-          text-align: center;
-        }
-
-        .case-result-symbol {
-          width: 42px;
-          height: 42px;
-          display: grid;
-          place-items: center;
-          background: #d7e6ff;
-          border-radius: 50%;
-          color: #0866e5;
-          font-size: 23px;
-          font-weight: 800;
-        }
-
-        .case-result-item strong {
-          font-size: 20px;
-          color: #10264b;
-        }
-
-        .case-result-item > span {
-          font-size: 13px;
-          color: #536783;
-        }
-
-        /* BOTTOM CTA */
-        .case-bottom-cta {
-          padding: 0 32px 45px;
-        }
-
-        .case-cta-inner {
-          max-width: 1200px;
-          margin: 0 auto;
-          padding: 30px 42px;
-          border-radius: 17px;
-          background: linear-gradient(110deg,#09295d,#0754bd,#1679ff);
-          display: flex;
-          justify-content: space-between;
           align-items: center;
-          gap: 25px;
-          color: white;
-          box-shadow: 0 14px 35px rgba(14,83,180,.18);
+          text-align: center;
+          padding: 50px 20px;
+          color: #64748b;
         }
 
-        .case-cta-inner h2 {
-          font-size: 25px;
-          margin: 0 0 8px;
-          color: white;
+        .detail-state h1 {
+          color: #0f172a;
+          font-size: 32px;
         }
 
-        .case-cta-inner p {
-          color: #d6e7ff;
-          margin: 0;
-          font-size: 14px;
-        }
-
-        .case-cta-button {
-          flex-shrink: 0;
-          padding: 15px 23px;
-          border-radius: 9px;
-          background: white;
-          color: #10356f;
-          font-size: 13px;
-          font-weight: 800;
+        .detail-back-btn {
+          display: inline-block;
+          margin-top: 15px;
+          padding: 13px 20px;
+          border-radius: 8px;
+          background: #2563eb;
+          color: #ffffff;
+          font-weight: 750;
           text-decoration: none;
         }
 
-        .case-loading,
-        .case-not-found {
-          text-align: center;
-          padding: 100px 20px;
-          color: #43536c;
-        }
+        /* =====================================
+           TABLET
+        ===================================== */
 
-        .case-not-found h1 {
-          color: #10264b;
-        }
+        @media (max-width: 1000px) {
+          .detail-hero-grid {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+            gap: 30px;
+          }
 
-        .case-not-found a {
-          color: #0866e5;
-        }
+          .detail-outcome-card {
+            padding: 25px;
+          }
 
-        @media (max-width: 850px) {
-          .case-hero-layout,
-          .case-overview-grid {
+          .detail-hero h1 {
+            font-size: clamp(36px, 4.5vw, 48px);
+          }
+
+          .detail-outcome-value {
+            font-size: 25px;
+          }
+
+          .detail-layout {
             grid-template-columns: 1fr;
+            gap: 35px;
           }
 
-          .case-hero-art {
-            min-height: 280px;
+          .detail-sidebar {
+            position: static;
           }
 
-          .case-results {
-            grid-template-columns: repeat(3, 1fr);
-            gap: 20px;
+          .detail-bottom-card {
+            align-items: flex-start;
+            flex-direction: column;
           }
 
-          .case-results-heading {
-            grid-column: 1 / -1;
-            text-align: center;
-          }
-
-          .case-results-heading > span {
-            margin: 0 auto;
-          }
-
-          .case-result-item:first-of-type {
-            border-left: none;
+          .detail-bottom-actions {
+            width: 100%;
+            max-width: 320px;
           }
         }
 
-        @media (max-width: 600px) {
-          .case-container {
+        /* =====================================
+           MOBILE
+        ===================================== */
+
+        @media (max-width: 700px) {
+          .detail-container {
             width: calc(100% - 36px);
           }
 
-          .case-hero {
-            padding: 35px 0;
+          .detail-hero {
+            min-height: auto;
+            padding: 35px 0 55px;
           }
 
-          .case-hero h1 {
-            font-size: 37px;
-          }
-
-          .case-hero-art {
-            min-height: 230px;
-          }
-
-          .case-laptop-screen {
-            height: 170px;
-          }
-
-          .case-floating-card {
-            font-size: 10px;
-            padding: 10px;
-          }
-
-          .case-overview {
-            padding: 50px 0;
-          }
-
-          .case-project-image {
-            height: 250px;
-          }
-
-          .case-overview-copy h2 {
-            font-size: 28px;
-          }
-
-          .case-results {
+          .detail-hero-grid {
             grid-template-columns: 1fr;
-            padding: 28px 20px;
+            gap: 0;
           }
 
-          .case-result-item {
-            border-left: none;
-            border-top: 1px solid #cbd9ef;
-            padding-top: 20px;
+          .detail-hero-left {
+            width: 100%;
           }
 
-          .case-bottom-cta {
-            padding: 0 18px 35px;
+          /* Hide right glass card on mobile */
+          .detail-hero-right {
+            display: none;
           }
 
-          .case-cta-inner {
-            flex-direction: column;
-            align-items: flex-start;
-            padding: 27px 23px;
+          .detail-back-wrapper {
+            margin-bottom: 38px;
           }
 
-          .case-cta-inner h2 {
-            font-size: 22px;
+          .detail-back {
+            gap: 10px;
+            font-size: 14px;
+          }
+
+          .detail-back-arrow {
+            font-size: 25px;
+          }
+
+          .detail-tags {
+            gap: 8px;
+            margin-bottom: 20px;
+          }
+
+          .detail-tag {
+            font-size: 10px;
+            padding: 5px 10px;
+          }
+
+          .detail-hero h1 {
+            font-size: clamp(32px, 8vw, 43px);
+            line-height: 1.15;
+            letter-spacing: -1.2px;
+            margin-bottom: 18px;
+          }
+
+          .detail-hero-summary {
+            font-size: 15px;
+            line-height: 1.75;
+            margin-bottom: 27px;
+          }
+
+          /* Keep all three result boxes in one row */
+          .detail-hero-results {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 7px;
+            margin-top: 25px;
+          }
+
+          .detail-hero-result {
+            padding: 14px 9px;
+            border-radius: 10px;
+            gap: 6px;
+          }
+
+          .detail-hero-result strong {
+            font-size: clamp(19px, 5.5vw, 25px);
+          }
+
+          .detail-hero-result span {
+            font-size: 9px;
+            letter-spacing: 0.2px;
+            line-height: 1.4;
+          }
+
+          /* IMAGE */
+
+          .detail-image-section {
+            padding-top: 25px;
+          }
+
+          /* CONTENT */
+
+          .detail-content-section {
+            padding: 60px 0;
+          }
+
+          .detail-section h2 {
+            font-size: 25px;
+          }
+
+          .detail-results {
+            grid-template-columns: 1fr;
+          }
+
+          .detail-result-card {
+            padding: 17px;
+          }
+
+          .detail-testimonial {
+            padding: 23px;
+          }
+
+          .detail-sidebar-card {
+            padding: 24px;
+          }
+
+          /* CTA */
+
+          .detail-bottom-cta {
+            padding-bottom: 60px;
+          }
+
+          .detail-bottom-card {
+            padding: 35px 23px;
+          }
+
+          .detail-bottom-actions {
+            max-width: none;
           }
         }
-      `}</style>
 
-      <Footer />
+        /* EXTRA SMALL PHONES */
+
+        @media (max-width: 360px) {
+          .detail-container {
+            width: calc(100% - 28px);
+          }
+
+          .detail-hero-result {
+            padding: 12px 7px;
+          }
+
+          .detail-hero-result strong {
+            font-size: 19px;
+          }
+
+          .detail-hero-result span {
+            font-size: 8px;
+          }
+        }
+
+      `}</style>
     </>
   );
 }
