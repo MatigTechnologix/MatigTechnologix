@@ -1,139 +1,465 @@
 
 import Link from "next/link";
-import { Footer, PageHero } from "../../../components/site";
+import { Footer } from "../../../components/site";
+
+type TeamMember = {
+  id: string;
+  name: string;
+  role: string;
+  image: string | null;
+  linkedin: string | null;
+  display_order: number;
+};
 
 const SURL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const SKEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
-async function getTeam() {
-  const res = await fetch(`${SURL}/rest/v1/TeamMember?order=createdAt.desc`, {
-    headers: {
-      apikey: SKEY,
-      Authorization: `Bearer ${SKEY}`,
-    },
-    cache: "no-store",
-  });
+async function getTeamMembers(): Promise<TeamMember[]> {
+  try {
+    const response = await fetch(
+      `${SURL}/rest/v1/TeamMember?select=id,name,role,image,linkedin,display_order&order=display_order.asc`,
+      {
+        headers: {
+          apikey: SKEY,
+          Authorization: `Bearer ${SKEY}`,
+        },
+        cache: "no-store",
+      }
+    );
 
-  return res.json();
+    if (!response.ok) {
+      console.error("Team fetch failed:", await response.text());
+      return [];
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("Team fetch error:", error);
+    return [];
+  }
+}
+
+function LinkedInIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="27"
+      height="27"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M20.45 2H3.55C2.69 2 2 2.68 2 3.52v16.96c0 .84.69 1.52 1.55 1.52h16.9c.86 0 1.55-.68 1.55-1.52V3.52c0-.84-.69-1.52-1.55-1.52ZM8.09 18.45H5.13V9h2.96v9.45ZM6.61 7.71a1.71 1.71 0 1 1 0-3.42 1.71 1.71 0 0 1 0 3.42Zm12.04 10.74h-2.96v-4.6c0-1.1-.02-2.52-1.54-2.52-1.54 0-1.78 1.2-1.78 2.44v4.68H9.41V9h2.84v1.29h.04c.4-.74 1.36-1.52 2.8-1.52 2.99 0 3.56 1.97 3.56 4.53v5.15Z" />
+    </svg>
+  );
 }
 
 export default async function TeamPage() {
-  const members = await getTeam();
+  const members = await getTeamMembers();
 
   return (
     <>
-      <PageHero
-        eyebrow="OUR TEAM"
-        title="Meet the People Behind MATIG"
-        copy="Meet the talented people turning ideas into meaningful results."
-      />
+      <main className="team-page">
+        <section className="team-section">
+          <div className="team-heading">
+            <div className="team-eyebrow">
+              <span />
+              OUR TEAM
+              <span />
+            </div>
 
-      <main style={{
-        background: "#f3f7ff",
-        padding: "65px 20px",
-        minHeight: "600px"
-      }}>
-        <div style={{
-          maxWidth: "950px",
-          margin: "0 auto 25px"
-        }}>
-         
-        </div>
-        
-        <div style={{
-          maxWidth: "1100px",
-          margin: "0 auto",
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(280px, 340px))",
-          justifyContent: "center",
-          gap: "30px"
-        }}>
-          {!members?.length ? (
-            <p>No team members yet.</p>
-          ) : (
-            members.map((m: any) => (
-              <div key={m.id} style={{
-                background: "#ffffff",
-                borderRadius: "22px",
-                padding: "32px 25px",
-                textAlign: "center",
-                border: "1px solid #dce8fa",
-                boxShadow: "0 15px 40px rgba(20, 65, 130, 0.09)",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                minHeight: "390px"
-              }}>
-                {m.image && (
-                  <img
-                    src={m.image}
-                    alt={m.name}
-                    style={{
-                      width: "130px",
-                      height: "130px",
-                      objectFit: "cover",
-                      borderRadius: "50%",
-                      border: "5px solid #e4edff",
-                      marginBottom: "20px"
-                    }}
-                  />
-                )}
+            <h1>
+              Meet the People Behind <span>MATIG</span>
+            </h1>
 
-                <h2 style={{
-                  color: "#12366b",
-                  fontSize: "23px",
-                  fontWeight: 700,
-                  marginBottom: "8px"
-                }}>
-                  {m.name}
-                </h2>
+            <p>
+              A team of passionate professionals working together to deliver
+              exceptional results.
+            </p>
 
-                <p style={{
-                  color: "#0877d8",
-                  fontWeight: 600,
-                  fontSize: "15px",
-                  marginBottom: "14px"
-                }}>
-                  {m.role}
-                </p>
+            <div className="heading-underline" />
+          </div>
 
-                <p style={{
-                  color: "#64748b",
-                  fontSize: "14px",
-                  lineHeight: 1.7,
-                  marginBottom: "20px",
-                  display: "-webkit-box",
-                  WebkitLineClamp: 3,
-                  WebkitBoxOrient: "vertical",
-                  overflow: "hidden"
-                }}>
-                  {m.bio}
-                </p>
-
-                <div style={{ marginTop: "auto" }}>
+          {members.length > 0 ? (
+            <div className="team-grid">
+              {members.map((member) => (
+                <article className="team-card" key={member.id}>
                   <Link
-                    href={`/team/${m.id}`}
-                    style={{
-                      display: "inline-block",
-                      background: "#0866c2",
-                      color: "#ffffff",
-                      padding: "12px 28px",
-                      borderRadius: "9px",
-                      textDecoration: "none",
-                      fontWeight: 600,
-                      fontSize: "14px"
-                    }}
+                    href={`/team/${encodeURIComponent(member.id)}`}
+                    className="member-profile-link"
+                    aria-label={`View ${member.name}'s profile`}
                   >
-                    View Profile →
+                    <div className="member-image-wrap">
+                      {member.image ? (
+                        <img
+                          src={member.image}
+                          alt={member.name}
+                          className="member-image"
+                          loading={member.display_order > 2 ? "lazy" : "eager"}
+                        />
+                      ) : (
+                        <div className="member-image-placeholder">
+                          {member.name.charAt(0)}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="member-info">
+                      <h2>{member.name}</h2>
+                      <p>{member.role}</p>
+                    </div>
                   </Link>
-                </div>
-              </div>
-            ))
+
+                  <div className="member-divider" />
+
+                  <div className="member-social">
+                    {member.linkedin ? (
+                      <a
+                        href={member.linkedin}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Connect with ${member.name} on LinkedIn`}
+                      >
+                        <LinkedInIcon />
+                        <span>Connect on LinkedIn</span>
+                        <span className="linkedin-arrow">→</span>
+                      </a>
+                    ) : (
+                      <span className="linkedin-unavailable">
+                        LinkedIn profile unavailable
+                      </span>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="team-empty">
+              <h2>Our team profiles are currently unavailable.</h2>
+              <p>Please try again later.</p>
+            </div>
           )}
-        </div>
+        </section>
       </main>
 
       <Footer />
+
+      <style>{`
+        .team-page {
+          background: #FFFFFF;
+          color: #17243A;
+          min-height: 70vh;
+        }
+
+        .team-section {
+          width: min(100% - 48px, 1390px);
+          margin: 0 auto;
+          padding: 76px 0 100px;
+        }
+
+        .team-heading {
+          text-align: center;
+          margin: 0 auto 54px;
+        }
+
+        .team-eyebrow {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 20px;
+          color: #3478F6;
+          font-size: 18px;
+          font-weight: 800;
+          letter-spacing: .7px;
+          margin-bottom: 10px;
+        }
+
+        .team-eyebrow span {
+          width: 90px;
+          height: 2px;
+          background: #3478F6;
+        }
+
+        .team-heading h1 {
+          color: #17243A;
+          font-size: clamp(32px, 5vw, 50px);
+          font-weight: 850;
+          line-height: 1.15;
+          letter-spacing: -1.8px;
+          margin: 0 0 12px;
+        }
+
+        .team-heading h1 span {
+          color: #3478F6;
+        }
+
+        .team-heading > p {
+          color: #68778C;
+          font-size: clamp(15px, 2vw, 20px);
+          line-height: 1.6;
+          margin: 0 auto;
+        }
+
+        .heading-underline {
+          width: 125px;
+          height: 4px;
+          background: #3478F6;
+          border-radius: 10px;
+          margin: 17px auto 0;
+        }
+
+        /* Five members: 2 on first row, 3 on second */
+        .team-grid {
+          display: grid;
+          grid-template-columns: repeat(6, minmax(0, 1fr));
+          gap: 34px 28px;
+          align-items: stretch;
+        }
+
+        .team-card {
+          grid-column: span 2;
+          width: 100%;
+          max-width: 430px;
+          justify-self: center;
+          min-width: 0;
+          overflow: hidden;
+          background: #FFFFFF;
+          border: 1px solid #DFE7F4;
+          border-radius: 25px;
+          box-shadow: 0 12px 30px rgba(52, 120, 246, .10);
+          transition: transform .25s ease, box-shadow .25s ease;
+        }
+
+        .team-card:nth-child(1) {
+          grid-column: 2 / span 2;
+        }
+
+        .team-card:nth-child(2) {
+          grid-column: 4 / span 2;
+        }
+
+        .team-card:nth-child(3) {
+          grid-column: 1 / span 2;
+        }
+
+        .team-card:nth-child(4) {
+          grid-column: 3 / span 2;
+        }
+
+        .team-card:nth-child(5) {
+          grid-column: 5 / span 2;
+        }
+
+        .team-card:hover {
+          transform: translateY(-6px);
+          box-shadow: 0 20px 40px rgba(52, 120, 246, .16);
+        }
+
+        .member-profile-link {
+          display: block;
+          color: inherit;
+          text-decoration: none;
+        }
+
+        .member-image-wrap {
+          width: 100%;
+          aspect-ratio: 1.12 / 1;
+          overflow: hidden;
+          background: #EDF3FA;
+        }
+
+        .member-image {
+          width: 100%;
+          height: 100%;
+          display: block;
+          object-fit: cover;
+          object-position: center 35%;
+          transition: transform .45s ease;
+        }
+
+        .team-card:hover .member-image {
+          transform: scale(1.035);
+        }
+
+        .member-image-placeholder {
+          width: 100%;
+          height: 100%;
+          display: grid;
+          place-items: center;
+          color: #3478F6;
+          font-size: 90px;
+          font-weight: 800;
+          background: #EDF3FA;
+        }
+
+        .member-info {
+          text-align: center;
+          padding: 17px 15px 9px;
+        }
+
+        .member-info h2 {
+          color: #172B52;
+          font-size: clamp(19px, 2vw, 25px);
+          line-height: 1.3;
+          font-weight: 800;
+          margin: 0 0 3px;
+          overflow-wrap: anywhere;
+        }
+
+        .member-info p {
+          color: #68778C;
+          font-size: 18px;
+          line-height: 1.5;
+          margin: 0;
+        }
+
+        .member-divider {
+          width: 58%;
+          height: 1px;
+          background: #E5EAF2;
+          margin: 0 auto;
+        }
+
+        .member-social {
+          min-height: 62px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 9px 12px 12px;
+        }
+
+        .member-social a {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 12px;
+          color: #1677CE;
+          font-size: 16px;
+          font-weight: 500;
+          text-decoration: none;
+          transition: color .2s ease;
+        }
+
+        .member-social a:hover {
+          color: #0D56AD;
+        }
+
+        .member-social a svg {
+          flex-shrink: 0;
+        }
+
+        .linkedin-arrow {
+          font-size: 25px;
+          line-height: 1;
+          transition: transform .2s ease;
+        }
+
+        .member-social a:hover .linkedin-arrow {
+          transform: translateX(4px);
+        }
+
+        .linkedin-unavailable {
+          color: #9AA5B5;
+          font-size: 14px;
+        }
+
+        .team-empty {
+          text-align: center;
+          padding: 55px 20px;
+          border: 1px solid #E5EAF2;
+          border-radius: 16px;
+        }
+
+        .team-empty h2 {
+          font-size: 22px;
+          margin: 0 0 8px;
+        }
+
+        .team-empty p {
+          color: #68778C;
+          margin: 0;
+        }
+
+        @media (max-width: 900px) {
+          .team-section {
+            width: min(100% - 36px, 720px);
+            padding: 55px 0 75px;
+          }
+
+          .team-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 24px 20px;
+          }
+
+          .team-card,
+          .team-card:nth-child(n) {
+            grid-column: auto;
+            max-width: none;
+          }
+
+          .member-image-wrap {
+            aspect-ratio: 1 / 1;
+          }
+        }
+
+        @media (max-width: 560px) {
+          .team-section {
+            width: min(100% - 30px, 390px);
+            padding: 42px 0 60px;
+          }
+
+          .team-heading {
+            margin-bottom: 32px;
+          }
+
+          .team-eyebrow {
+            font-size: 14px;
+            gap: 12px;
+          }
+
+          .team-eyebrow span {
+            width: 45px;
+          }
+
+          .team-heading h1 {
+            letter-spacing: -1px;
+          }
+
+          .team-grid {
+            grid-template-columns: 1fr;
+            gap: 25px;
+          }
+
+          .team-card,
+          .team-card:nth-child(n) {
+            grid-column: auto;
+            width: 100%;
+          }
+
+          .member-image-wrap {
+            aspect-ratio: 1.12 / 1;
+          }
+
+          .member-info h2 {
+            font-size: 23px;
+          }
+
+          .member-info p {
+            font-size: 17px;
+          }
+
+          .member-social a {
+            font-size: 15px;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .team-card,
+          .member-image,
+          .linkedin-arrow {
+            transition: none;
+          }
+        }
+      `}</style>
     </>
   );
 }
