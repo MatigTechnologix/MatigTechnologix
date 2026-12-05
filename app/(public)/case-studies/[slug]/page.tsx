@@ -1,436 +1,402 @@
 
-"use client";
-
-import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Footer } from "../../../../components/site";
 
 const SURL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const SKEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
-const H = {
-  apikey: SKEY,
-  Authorization: `Bearer ${SKEY}`,
+type Result = {
+  label?: string;
+  value?: string | number;
+  number?: string | number;
 };
 
-type CaseStudy = {
+type UseCase = {
   id: string;
   title: string;
   slug: string;
-  detail: string | null;
+  category: string | null;
+  short_description: string | null;
+  problem: string | null;
+  solution: string | null;
+  results: Result[] | null;
   image: string | null;
-  industry: string | null;
-  service: string | null;
-  summary: string | null;
-  challenge: string | null;
-  approach: string | null;
-  result_1_number: string | null;
-  result_1_label: string | null;
-  result_2_number: string | null;
-  result_2_label: string | null;
-  result_3_number: string | null;
-  result_3_label: string | null;
-  client_quote: string | null;
-  client_name: string | null;
-  client_title: string | null;
-  client_company: string | null;
-  client_country: string | null;
 };
 
-export default function CaseStudyDetail() {
-  const params = useParams();
-  const slug = params.slug as string;
-
-  const [study, setStudy] = useState<CaseStudy | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-
-  useEffect(() => {
-    if (!slug) return;
-
-    let active = true;
-
-    async function loadStudy() {
-      try {
-        const response = await fetch(
-          `${SURL}/rest/v1/CaseStudy?select=*&slug=eq.${encodeURIComponent(
-            slug
-          )}&status=eq.Published&limit=1`,
-          { headers: H, cache: "no-store" }
-        );
-
-        if (!response.ok) {
-          throw new Error("Unable to load case study");
-        }
-
-        const data = await response.json();
-
-        if (!active) return;
-
-        if (Array.isArray(data) && data.length > 0) {
-          setStudy(data[0]);
-        } else {
-          setNotFound(true);
-        }
-      } catch (error) {
-        console.error("Case study detail error:", error);
-        if (active) setNotFound(true);
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-
-    loadStudy();
-
-    return () => {
-      active = false;
-    };
-  }, [slug]);
-
-  const results = study
-    ? [
-        { number: study.result_1_number, label: study.result_1_label },
-        { number: study.result_2_number, label: study.result_2_label },
-        { number: study.result_3_number, label: study.result_3_label },
-      ].filter((item) => item.number || item.label)
-    : [];
-
-  const clientDisplay =
-    study?.client_name ||
-    study?.client_company ||
-    "";
-
-  const clientInitials = clientDisplay
-    ? clientDisplay
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((word) => word[0])
-        .join("")
-        .toUpperCase()
-    : "";
-
-  const clientDescription = [
-    study?.client_title,
-    study?.client_company,
-    study?.client_country,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-  if (loading) {
-    return (
-      <>
-        <main className="detail-state">Loading case study...</main>
-        <Footer />
-      </>
-    );
+async function getUseCase(slug: string): Promise<UseCase | null> {
+  if (!SURL || !SKEY) {
+    throw new Error("Supabase environment variables are missing.");
   }
 
-  if (notFound || !study) {
+  const url = new URL(`${SURL}/rest/v1/UseCases`);
+
+  url.searchParams.set("select", "*");
+  url.searchParams.set("slug", `eq.${slug}`);
+  url.searchParams.set("is_published", "eq.true");
+  url.searchParams.set("limit", "1");
+
+  const response = await fetch(url.toString(), {
+    headers: {
+      apikey: SKEY,
+      Authorization: `Bearer ${SKEY}`,
+    },
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(`Supabase request failed: ${response.status}`);
+  }
+
+  const data = await response.json();
+
+  if (!Array.isArray(data) || data.length === 0) {
+    return null;
+  }
+
+  return data[0] as UseCase;
+}
+
+export default async function UseCaseDetailPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+
+  let item: UseCase | null;
+
+  try {
+    item = await getUseCase(slug);
+  } catch (error) {
+    console.error("Use Case Detail Error:", error);
+
     return (
       <>
-        <main className="detail-state">
-          <h1>Case Study Not Found</h1>
-          <p>This case study may have been removed or is not published.</p>
-          <Link href="/case-studies" className="detail-back-btn">
-            ← Back to Case Studies
-          </Link>
+        <main className="uc-detail-error">
+          <div>
+            <span>MATIG TECHNOLOGIX</span>
+            <h1>Unable to load this project.</h1>
+            <p>Please try again later.</p>
+            <Link href="/use-cases">← Back to Use Cases</Link>
+          </div>
         </main>
         <Footer />
       </>
     );
   }
 
+  if (!item) {
+    notFound();
+  }
+
+  const results = Array.isArray(item.results) ? item.results : [];
+
   return (
     <>
-      <main className="detail-page">
+      <main className="uc-detail-page">
 
-        {/* ADVANCED HERO */}
-        <section className="detail-hero">
-          <div className="detail-container">
+        {/* DARK PREMIUM HERO */}
+        <section className="uc-detail-hero">
+          <div className="uc-detail-container">
 
-            <div className="detail-hero-grid">
+            <div className="uc-detail-breadcrumb">
+              <Link href="/use-cases">← All Use Cases</Link>
+              <span>/</span>
+              <span>{item.category || "Our Work"}</span>
+            </div>
 
-              {/* LEFT CONTENT */}
-              <div className="detail-hero-left">
+            <div className="uc-detail-hero-grid">
+              <div className="uc-detail-hero-copy">
+                <div className="uc-detail-eyebrow">
+                  <span />
+                  MATIG TECHNOLOGIX / {item.category || "CASE STUDY"}
+                </div>
 
-                {/* BACK NAVIGATION */}
-                <div className="detail-back-wrapper">
-                  <Link href="/case-studies" className="detail-back">
-                    <span className="detail-back-arrow">←</span>
-                    <span>Back to Case Studies</span>
+                <h1>{item.title}</h1>
+
+                <p className="uc-detail-intro">
+                  {item.short_description ||
+                    "Discover how MATIG Technologix approached this business challenge with a practical technology solution."}
+                </p>
+
+                <div className="uc-detail-actions">
+                  <Link href="/contact" className="uc-detail-primary">
+                    Discuss a Similar Project <span>↗</span>
                   </Link>
+
+                  <a href="#project-details" className="uc-detail-secondary">
+                    Explore the Project <span>↓</span>
+                  </a>
                 </div>
 
-                {/* TAGS */}
-                <div className="detail-tags">
-                  {study.industry && (
-                    <span className="detail-tag detail-tag-industry">
-                      {study.industry}
-                    </span>
-                  )}
-
-                  {study.service && (
-                    <span className="detail-tag detail-tag-service">
-                      {study.service}
-                    </span>
-                  )}
+                <div className="uc-detail-hero-note">
+                  <span>REAL-WORLD EXPERIENCE</span>
+                  <i />
+                  <span>BUSINESS-FOCUSED SOLUTIONS</span>
                 </div>
-
-                {/* TITLE */}
-                <h1>
-                  {study.title.split(
-                    /(\$[\d,]+(?:\.\d+)?\+?|\d+(?:[.,]\d+)?%?)/g
-                  ).map((part, index) =>
-                    /(\$[\d,]+|\d)/.test(part) ? (
-                      <span
-                        className="detail-title-highlight"
-                        key={index}
-                      >
-                        {part}
-                      </span>
-                    ) : (
-                      part
-                    )
-                  )}
-                </h1>
-
-                {/* SUMMARY */}
-                {(study.summary || study.detail) && (
-                  <p className="detail-hero-summary">
-                    {study.summary || study.detail}
-                  </p>
-                )}
-
-                {/* THREE RESULT BOXES */}
-                {results.length > 0 && (
-                  <div className="detail-hero-results">
-                    {results.slice(0, 3).map((result, index) => (
-                      <div className="detail-hero-result" key={index}>
-                        {result.number && (
-                          <strong>{result.number}</strong>
-                        )}
-
-                        {result.label && (
-                          <span>{result.label}</span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
 
-              {/* RIGHT GLASS RESULT CARD */}
-              {results.length > 0 && (
-                <div className="detail-hero-right">
+              <div className="uc-detail-hero-visual">
+                {item.image ? (
+                  <div className="uc-detail-image">
+                    <img src={item.image} alt={item.title} />
+                    <div className="uc-detail-image-overlay" />
+                    <span className="uc-image-caption">
+                      MATIG / PROJECT SHOWCASE
+                    </span>
+                  </div>
+                ) : (
+                  <div className="uc-detail-generated-visual">
+                    <div className="uc-generated-grid" />
+                    <div className="uc-generated-glow" />
 
-                  <div className="detail-glow detail-glow-blue" />
-                  <div className="detail-glow detail-glow-teal" />
-
-                  <div className="detail-outcome-card">
-
-                    <div className="detail-outcome-heading">
-                      <span>PROJECT OUTCOME</span>
-                      <div />
-                    </div>
-
-                    <div className="detail-outcome-list">
-                      {results.slice(0, 3).map((result, index) => (
-                        <div
-                          className="detail-outcome-row"
-                          key={index}
-                        >
-                          <span className="detail-outcome-label">
-                            {result.label || "Project Result"}
-                          </span>
-
-                          <strong className="detail-outcome-value">
-                            {result.number || "—"}
-                          </strong>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* CLIENT INFORMATION */}
-                    <div className="detail-outcome-footer">
-
-                      {clientInitials ? (
-                        <div className="detail-client-avatar">
-                          {clientInitials}
-                        </div>
-                      ) : (
-                        <div className="detail-client-avatar detail-client-avatar-default">
-                          ✓
-                        </div>
-                      )}
-
-                      <div className="detail-outcome-client">
-                        <strong>
-                          {clientDisplay || "Project Outcomes"}
-                        </strong>
-
-                        <span>
-                          {clientDescription ||
-                            [study.industry, study.service]
-                              .filter(Boolean)
-                              .join(" · ") ||
-                            "Case Study"}
+                    <div className="uc-generated-panel">
+                      <div className="uc-generated-top">
+                        <span>MATIG / PROJECT INSIGHTS</span>
+                        <span className="uc-generated-status">
+                          <i /> CASE STUDY
                         </span>
+                      </div>
+
+                      <div className="uc-generated-line" />
+
+                      <span className="uc-generated-label">
+                        BUSINESS CHALLENGE
+                      </span>
+
+                      <strong>Problem</strong>
+
+                      <div className="uc-generated-arrow">↓</div>
+
+                      <div className="uc-generated-solution">
+                        <span>OUR APPROACH</span>
+                        <strong>Solution</strong>
+                        <small>Practical. Focused. Results-driven.</small>
                       </div>
                     </div>
 
+                    <div className="uc-generated-corner">
+                      MATIG TECHNOLOGIX
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
 
+                <div className="uc-hero-visual-caption">
+                  <span>01</span>
+                  <span>FROM CHALLENGE TO SOLUTION</span>
+                </div>
+              </div>
             </div>
+
+            <div className="uc-detail-hero-bottom">
+              <div>
+                <strong>2020</strong>
+                <span>Established</span>
+              </div>
+              <div>
+                <strong>MATIG</strong>
+                <span>Technology Partner</span>
+              </div>
+              <div>
+                <strong>Practical</strong>
+                <span>Business Solutions</span>
+              </div>
+              <div className="uc-detail-bottom-note">
+                Thoughtful technology. Meaningful business outcomes.
+              </div>
+            </div>
+
           </div>
         </section>
 
-        {/* IMAGE */}
-        {study.image && (
-          <section className="detail-image-section">
-            <div className="detail-container">
-              <img
-                src={study.image}
-                alt={study.title}
-                className="detail-cover-image"
-              />
+        {/* RESULTS */}
+        {results.length > 0 && (
+          <section className="uc-detail-results">
+            <div className="uc-detail-container">
+              <div className="uc-detail-section-heading">
+                <div>
+                  <span className="uc-detail-label">PROJECT OUTCOMES</span>
+                  <h2>Results at a Glance</h2>
+                  <p>
+                    A closer look at the key outcomes and improvements
+                    delivered through this project.
+                  </p>
+                </div>
+                <span className="uc-section-index">A1 / RESULTS</span>
+              </div>
+
+              <div className="uc-detail-results-grid">
+                {results.slice(0, 4).map((result, index) => (
+                  <article className="uc-detail-result-card" key={index}>
+                    <span className="uc-detail-result-index">
+                      A{index + 1}
+                    </span>
+
+                    <strong>
+                      {result.value ?? result.number ?? "—"}
+                    </strong>
+
+                    <p>{result.label || "Project Outcome"}</p>
+
+                    <div className="uc-result-accent" />
+                  </article>
+                ))}
+              </div>
             </div>
           </section>
         )}
 
-        {/* CONTENT */}
-        <section className="detail-content-section">
-          <div className="detail-container detail-layout">
+        {/* CHALLENGE AND SOLUTION */}
+        <section
+          className="uc-detail-project"
+          id="project-details"
+        >
+          <div className="uc-detail-container">
+            <div className="uc-detail-project-grid">
 
-            <div className="detail-main">
-
-              {/* CHALLENGE */}
-              {study.challenge && (
-                <div className="detail-section">
-                  <span className="detail-eyebrow">THE CHALLENGE</span>
-                  <h2>The Challenge</h2>
-                  <p>{study.challenge}</p>
-                </div>
-              )}
-
-              {/* APPROACH */}
-              {study.approach && (
-                <div className="detail-section">
-                  <span className="detail-eyebrow">OUR APPROACH</span>
-                  <h2>Our Approach</h2>
-                  <p>{study.approach}</p>
-                </div>
-              )}
-
-              {/* RESULTS */}
-              {results.length > 0 && (
-                <div className="detail-section">
-                  <span className="detail-eyebrow">THE OUTCOME</span>
-                  <h2>Results That Matter</h2>
-
-                  <div className="detail-results">
-                    {results.map((result, index) => (
-                      <div className="detail-result-card" key={index}>
-                        {result.number && (
-                          <strong>{result.number}</strong>
-                        )}
-
-                        {result.label && (
-                          <span>{result.label}</span>
-                        )}
-                      </div>
-                    ))}
+              <div className="uc-detail-main-content">
+                <div className="uc-detail-section-heading">
+                  <div>
+                    <span className="uc-detail-label">THE PROJECT</span>
+                    <h2>Understanding the Challenge</h2>
+                    <p>
+                      Every project starts with understanding the problem.
+                      Here's how we approached this one.
+                    </p>
                   </div>
+                  <span className="uc-section-index">A2 / APPROACH</span>
                 </div>
-              )}
 
-              {/* CLIENT TESTIMONIAL */}
-              {study.client_quote && (
-                <div className="detail-testimonial">
-                  <span className="detail-eyebrow">CLIENT FEEDBACK</span>
-                  <blockquote>“{study.client_quote}”</blockquote>
+                <article className="uc-detail-story-card">
+                  <div className="uc-story-top">
+                    <span className="uc-story-number">A1</span>
+                    <span className="uc-story-tag">THE CHALLENGE</span>
+                  </div>
 
-                  {(study.client_name ||
-                    study.client_company ||
-                    study.client_title ||
-                    study.client_country) && (
-                    <div className="detail-client">
-                      {study.client_name && (
-                        <strong>{study.client_name}</strong>
-                      )}
+                  <h3>The Challenge</h3>
 
-                      {[study.client_title, study.client_company]
-                        .filter(Boolean)
-                        .join(" · ") && (
-                        <span>
-                          {[study.client_title, study.client_company]
-                            .filter(Boolean)
-                            .join(" · ")}
+                  <p>
+                    {item.problem || "Project challenge details will be updated soon."}
+                  </p>
+
+                  <div className="uc-story-bottom">
+                    <span>UNDERSTANDING THE BUSINESS NEED</span>
+                    <span>↗</span>
+                  </div>
+                </article>
+
+                <article className="uc-detail-story-card uc-solution-card">
+                  <div className="uc-story-top">
+                    <span className="uc-story-number">A2</span>
+                    <span className="uc-story-tag">OUR APPROACH</span>
+                  </div>
+
+                  <h3>Our Solution</h3>
+
+                  <p>
+                    {item.solution || "Solution details will be updated soon."}
+                  </p>
+
+                  <div className="uc-story-bottom">
+                    <span>BUILDING A PRACTICAL SOLUTION</span>
+                    <span>↗</span>
+                  </div>
+                </article>
+
+                {/* PROJECT HIGHLIGHTS */}
+                {results.length > 0 && (
+                  <div className="uc-detail-highlights">
+                    <div className="uc-detail-section-heading">
+                      <div>
+                        <span className="uc-detail-label">
+                          OUTCOME DETAILS
                         </span>
-                      )}
-
-                      {study.client_country && (
-                        <span>{study.client_country}</span>
-                      )}
+                        <h2>Project Highlights</h2>
+                      </div>
+                      <span className="uc-section-index">
+                        A3 / HIGHLIGHTS
+                      </span>
                     </div>
-                  )}
+
+                    <div className="uc-highlight-list">
+                      {results.map((result, index) => (
+                        <div className="uc-highlight-row" key={index}>
+                          <span className="uc-highlight-number">
+                            A{index + 1}
+                          </span>
+
+                          <p>{result.label || "Project Result"}</p>
+
+                          <strong>
+                            {result.value ?? result.number ?? "—"}
+                          </strong>
+
+                          <span className="uc-highlight-check">✓</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* SIDEBAR */}
+              <aside className="uc-detail-sidebar">
+                <div className="uc-sidebar-top">
+                  <span>MATIG / LET'S COLLABORATE</span>
+                  <div>↗</div>
                 </div>
-              )}
 
-            </div>
+                <span className="uc-sidebar-label">WORK WITH MATIG</span>
 
-            {/* SIDEBAR */}
-            <aside className="detail-sidebar">
-              <div className="detail-sidebar-card">
-                <h3>Interested in this service?</h3>
+                <h3>Facing a Similar Challenge?</h3>
 
                 <p>
-                  Let's discuss how we can help your business grow.
+                  Let's understand your business goals and explore a
+                  practical solution that works for your team.
                 </p>
 
-                <Link href="/contact" className="detail-sidebar-btn">
-                  Book a Call
+                <div className="uc-sidebar-divider" />
+
+                <div className="uc-sidebar-points">
+                  <span><i /> Understand your requirements</span>
+                  <span><i /> Explore practical solutions</span>
+                  <span><i /> Plan your next steps</span>
+                </div>
+
+                <Link href="/contact">
+                  Talk to Our Team <span>↗</span>
                 </Link>
 
-                <Link
-                  href="/contact"
-                  className="detail-sidebar-sample-btn"
-                >
-                  Get a Sample
-                </Link>
-              </div>
-            </aside>
+                <div className="uc-sidebar-footer">
+                  MATIG TECHNOLOGIX · EST. 2020
+                </div>
+              </aside>
 
+            </div>
           </div>
         </section>
 
         {/* BOTTOM CTA */}
-        <section className="detail-bottom-cta">
-          <div className="detail-container">
-            <div className="detail-bottom-card">
-
-              <div className="detail-bottom-copy">
-                <h2>Facing a similar challenge?</h2>
-                <p>Let's talk about your situation.</p>
+        <section className="uc-detail-cta">
+          <div className="uc-detail-container">
+            <div className="uc-detail-cta-inner">
+              <div>
+                <span>HAVE A PROJECT IN MIND?</span>
+                <h2>
+                  Let's work on your
+                  <br />
+                  next business challenge.
+                </h2>
+                <p>
+                  Tell us about your goals. Together, we can explore
+                  the right technology approach for your business.
+                </p>
               </div>
 
-              <div className="detail-bottom-actions">
-                <Link href="/contact" className="detail-bottom-btn">
-                  Book a Free Call
-                </Link>
-
-                <Link
-                  href="/contact"
-                  className="detail-bottom-sample-btn"
-                >
-                  Get a Free Sample
-                </Link>
-              </div>
-
+              <Link href="/contact">
+                Start a Conversation <span>↗</span>
+              </Link>
             </div>
           </div>
         </section>
@@ -439,916 +405,1047 @@ export default function CaseStudyDetail() {
 
       <Footer />
 
-      <style jsx>{`
-
-        /* =====================================
-           GLOBAL
-        ===================================== */
-
-        .detail-page {
-          background: #ffffff;
-          color: #0f172a;
+      <style>{`
+        .uc-detail-page {
+          background: #f6f8fc;
+          color: #17243a;
+          overflow: hidden;
         }
 
-        .detail-container {
-          width: min(1460px, calc(100% - 80px));
+        .uc-detail-container {
+          width: min(1160px, calc(100% - 48px));
           margin: 0 auto;
         }
 
-        /* =====================================
-           ADVANCED HERO
-        ===================================== */
+        /* HERO */
 
-        .detail-hero {
+        .uc-detail-hero {
           position: relative;
-          isolation: isolate;
           overflow: hidden;
-          min-height: 85vh;
-          display: flex;
-          align-items: center;
-          padding: 65px 0 85px;
-          color: #ffffff;
-
-          background-color: #0f172a;
-
-          background-image:
-            radial-gradient(
-              600px circle at top right,
-              rgba(37, 99, 235, 0.15),
-              transparent
-            ),
-            linear-gradient(
-              rgba(37, 99, 235, 0.035) 1px,
-              transparent 1px
-            ),
-            linear-gradient(
-              90deg,
-              rgba(37, 99, 235, 0.035) 1px,
-              transparent 1px
-            );
-
-          background-size:
-            auto,
-            40px 40px,
-            40px 40px;
+          background: #121f38;
+          color: #fff;
         }
 
-        .detail-hero::before {
+        .uc-detail-hero::before {
           content: "";
           position: absolute;
-          z-index: -1;
-          width: 450px;
-          height: 450px;
-          right: -220px;
-          top: -240px;
+          width: 650px;
+          height: 650px;
+          top: -330px;
+          right: -150px;
           border-radius: 50%;
-          background: rgba(37, 99, 235, 0.2);
-          filter: blur(100px);
+          background: radial-gradient(
+            circle,
+            rgba(52, 120, 246, .22),
+            transparent 70%
+          );
           pointer-events: none;
         }
 
-        .detail-hero::after {
-          content: "";
-          position: absolute;
-          z-index: -1;
-          width: 350px;
-          height: 350px;
-          left: -220px;
-          bottom: -230px;
-          border-radius: 50%;
-          background: rgba(0, 194, 168, 0.13);
-          filter: blur(100px);
-          pointer-events: none;
-        }
-
-        .detail-hero-grid {
-          display: grid;
-          grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-          align-items: center;
-          gap: 55px;
-        }
-
-        /* =====================================
-           LEFT SIDE
-        ===================================== */
-
-        .detail-hero-left {
-          min-width: 0;
-          width: 100%;
-        }
-
-        /* BACK LINK */
-
-        .detail-back-wrapper {
-          display: block;
-          width: 100%;
-          margin-bottom: 42px;
-        }
-
-        .detail-back {
-          display: inline-flex;
-          align-items: center;
-          gap: 10px;
-          color: #60a5fa;
-          font-size: 14px;
-          font-weight: 600;
-          text-decoration: none;
-          transition: color 0.2s ease;
-        }
-
-        .detail-back-arrow {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 26px;
-          line-height: 1;
-          transition: transform 0.2s ease;
-        }
-
-        .detail-back:hover {
-          color: #ffffff;
-        }
-
-        .detail-back:hover .detail-back-arrow {
-          transform: translateX(-5px);
-        }
-
-        /* TAGS */
-
-        .detail-tags {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 8px;
-          margin-bottom: 24px;
-        }
-
-        .detail-tag {
-          display: inline-flex;
-          align-items: center;
-          padding: 5px 12px;
-          border-radius: 6px;
-          font-size: 11px;
-          font-weight: 700;
-          letter-spacing: 1px;
-          text-transform: uppercase;
-        }
-
-        .detail-tag-industry {
-          color: #93c5fd;
-          background: rgba(37, 99, 235, 0.12);
-          border: 1px solid rgba(96, 165, 250, 0.55);
-        }
-
-        .detail-tag-service {
-          color: #e2e8f0;
-          background: rgba(255, 255, 255, 0.07);
-          border: 1px solid rgba(255, 255, 255, 0.35);
-        }
-
-        /* HEADING */
-
-        .detail-hero h1 {
-          max-width: 680px;
-          color: #ffffff;
-          font-size: clamp(38px, 4.4vw, 60px);
-          font-weight: 850;
-          line-height: 1.1;
-          letter-spacing: -1.8px;
-          margin: 0 0 23px;
-          overflow-wrap: break-word;
-        }
-
-        .detail-title-highlight {
-          color: #60a5fa;
-        }
-
-        /* SUMMARY */
-
-        .detail-hero-summary {
-          max-width: 550px;
-          color: rgba(255, 255, 255, 0.65);
-          font-size: 17px;
-          font-weight: 400;
-          line-height: 1.75;
-          margin: 0 0 38px;
-        }
-
-        /* =====================================
-           HERO RESULT BOXES
-        ===================================== */
-
-        .detail-hero-results {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 12px;
-          width: 100%;
-        }
-
-        .detail-hero-result {
-          min-width: 0;
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
-          gap: 7px;
-          padding: 20px 15px;
-          border: 1px solid rgba(255, 255, 255, 0.11);
-          border-radius: 12px;
-          background: rgba(255, 255, 255, 0.045);
-          backdrop-filter: blur(12px);
-          transition:
-            background 0.25s ease,
-            border-color 0.25s ease,
-            transform 0.25s ease;
-        }
-
-        .detail-hero-result:hover {
-          background: rgba(37, 99, 235, 0.15);
-          border-color: rgba(96, 165, 250, 0.55);
-          transform: translateY(-3px);
-        }
-
-        .detail-hero-result strong {
-          color: #ffffff;
-          font-size: clamp(23px, 2.5vw, 34px);
-          line-height: 1.15;
-          font-weight: 850;
-          overflow-wrap: anywhere;
-        }
-
-        .detail-hero-result span {
-          color: rgba(255, 255, 255, 0.6);
-          font-size: 11px;
-          font-weight: 600;
-          line-height: 1.5;
-          letter-spacing: 0.5px;
-          text-transform: uppercase;
-          overflow-wrap: anywhere;
-        }
-
-        /* =====================================
-           RIGHT SIDE - GLASS CARD
-        ===================================== */
-
-        .detail-hero-right {
-          position: relative;
-          min-width: 0;
-          width: 100%;
-          padding: 20px 0;
-        }
-
-        .detail-glow {
-          position: absolute;
-          z-index: 0;
-          border-radius: 50%;
-          pointer-events: none;
-        }
-
-        .detail-glow-blue {
-          width: 80px;
-          height: 80px;
-          top: 0;
-          right: -15px;
-          background: rgba(37, 99, 235, 0.65);
-          filter: blur(30px);
-        }
-
-        .detail-glow-teal {
-          width: 60px;
-          height: 60px;
-          bottom: 0;
-          left: -15px;
-          background: rgba(0, 194, 168, 0.35);
-          filter: blur(24px);
-        }
-
-        .detail-outcome-card {
+        .uc-detail-breadcrumb {
           position: relative;
           z-index: 1;
-          padding: 32px;
-          border: 1px solid rgba(255, 255, 255, 0.13);
-          border-radius: 20px;
-          background: rgba(255, 255, 255, 0.045);
-          backdrop-filter: blur(20px);
-          -webkit-backdrop-filter: blur(20px);
-          box-shadow:
-            0 25px 70px rgba(0, 0, 0, 0.22),
-            inset 0 1px 0 rgba(255, 255, 255, 0.06);
-        }
-
-        /* CARD HEADING */
-
-        .detail-outcome-heading {
           display: flex;
           align-items: center;
-          gap: 18px;
-          margin-bottom: 20px;
+          gap: 12px;
+          padding-top: 27px;
+          color: #9eafc8;
+          font-size: 10px;
         }
 
-        .detail-outcome-heading span {
+        .uc-detail-breadcrumb a {
+          color: #c6d5eb;
+          text-decoration: none;
+          transition: color .2s;
+        }
+
+        .uc-detail-breadcrumb a:hover {
+          color: #fff;
+        }
+
+        .uc-detail-hero-grid {
+          position: relative;
+          z-index: 1;
+          display: grid;
+          grid-template-columns: 1.05fr .95fr;
+          align-items: center;
+          gap: 55px;
+          padding: 60px 0 65px;
+        }
+
+        .uc-detail-eyebrow {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          color: #a9c5ff;
+          font-size: 9px;
+          font-weight: 850;
+          letter-spacing: 1.5px;
+          line-height: 1.7;
+        }
+
+        .uc-detail-eyebrow > span {
+          width: 7px;
+          height: 7px;
           flex-shrink: 0;
-          color: #60a5fa;
-          font-size: 12px;
-          font-weight: 800;
+          border-radius: 50%;
+          background: #5790ff;
+          box-shadow: 0 0 12px rgba(87, 144, 255, .7);
+        }
+
+        .uc-detail-hero-copy h1 {
+          max-width: 650px;
+          margin: 24px 0 19px;
+          color: #fff;
+          font-size: clamp(38px, 5vw, 62px);
+          font-weight: 850;
+          line-height: 1.08;
+          letter-spacing: -2.5px;
+          overflow-wrap: anywhere;
+        }
+
+        .uc-detail-intro {
+          max-width: 500px;
+          margin: 0;
+          color: #c1ccdc;
+          font-size: 13px;
+          line-height: 1.95;
+        }
+
+        .uc-detail-actions {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 22px;
+          margin-top: 29px;
+        }
+
+        .uc-detail-primary,
+        .uc-detail-secondary {
+          display: inline-flex;
+          align-items: center;
+          gap: 13px;
+          text-decoration: none;
+          font-size: 11px;
+          font-weight: 850;
+        }
+
+        .uc-detail-primary {
+          padding: 14px 17px;
+          border-radius: 7px;
+          background: #3478f6;
+          color: #fff;
+          transition: background .2s, transform .2s;
+        }
+
+        .uc-detail-primary:hover {
+          background: #4b89ff;
+          transform: translateY(-2px);
+        }
+
+        .uc-detail-primary span,
+        .uc-detail-secondary span {
+          font-size: 17px;
+        }
+
+        .uc-detail-secondary {
+          color: #fff;
+        }
+
+        .uc-detail-secondary:hover {
+          color: #8db7ff;
+        }
+
+        .uc-detail-hero-note {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 12px;
+          margin-top: 29px;
+          color: #91a1b9;
+          font-size: 8px;
+          font-weight: 750;
+          letter-spacing: .8px;
+        }
+
+        .uc-detail-hero-note i {
+          width: 3px;
+          height: 3px;
+          border-radius: 50%;
+          background: #7288a9;
+        }
+
+        /* HERO IMAGE */
+
+        .uc-detail-hero-visual {
+          position: relative;
+          min-width: 0;
+          padding: 12px;
+        }
+
+        .uc-detail-image,
+        .uc-detail-generated-visual {
+          position: relative;
+          min-height: 335px;
+          overflow: hidden;
+          border: 1px solid rgba(180, 202, 237, .3);
+          border-radius: 15px;
+          background: linear-gradient(135deg, #3478f6, #17243a);
+          box-shadow: 0 28px 65px rgba(0, 0, 0, .22);
+        }
+
+        .uc-detail-image img {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+
+        .uc-detail-image-overlay {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(
+            0deg,
+            rgba(13, 28, 51, .55),
+            transparent 45%
+          );
+        }
+
+        .uc-image-caption {
+          position: absolute;
+          bottom: 19px;
+          left: 20px;
+          color: #fff;
+          font-size: 8px;
+          font-weight: 850;
+          letter-spacing: 1.4px;
+        }
+
+        .uc-detail-generated-visual {
+          display: grid;
+          place-items: center;
+          padding: 28px;
+          background: linear-gradient(140deg, #233f68, #14243d 72%);
+        }
+
+        .uc-generated-grid {
+          position: absolute;
+          inset: 0;
+          opacity: .35;
+          background-image:
+            linear-gradient(rgba(133, 170, 230, .14) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(133, 170, 230, .14) 1px, transparent 1px);
+          background-size: 29px 29px;
+        }
+
+        .uc-generated-glow {
+          position: absolute;
+          width: 260px;
+          height: 260px;
+          top: -80px;
+          right: -70px;
+          border-radius: 50%;
+          background: rgba(52, 120, 246, .24);
+          filter: blur(60px);
+        }
+
+        .uc-generated-panel {
+          position: relative;
+          z-index: 1;
+          width: 100%;
+          max-width: 340px;
+          padding: 23px;
+          border: 1px solid rgba(171, 198, 238, .3);
+          border-radius: 10px;
+          background: rgba(12, 27, 48, .55);
+          backdrop-filter: blur(8px);
+        }
+
+        .uc-generated-top {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+          color: #a8bfdf;
+          font-size: 7px;
+          font-weight: 850;
+          letter-spacing: .8px;
+        }
+
+        .uc-generated-status {
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          white-space: nowrap;
+        }
+
+        .uc-generated-status i {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: #62d6a5;
+        }
+
+        .uc-generated-line {
+          height: 1px;
+          margin: 17px 0;
+          background: rgba(180, 202, 237, .2);
+        }
+
+        .uc-generated-label,
+        .uc-generated-solution > span {
+          color: #86a9df;
+          font-size: 8px;
+          font-weight: 850;
+          letter-spacing: 1px;
+        }
+
+        .uc-generated-panel > strong {
+          display: block;
+          margin-top: 10px;
+          color: #fff;
+          font-size: 25px;
+        }
+
+        .uc-generated-arrow {
+          margin: 9px 0;
+          color: #80adff;
+          font-size: 22px;
+        }
+
+        .uc-generated-solution {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          padding: 16px;
+          border: 1px solid rgba(90, 144, 244, .65);
+          border-radius: 7px;
+          background: rgba(52, 120, 246, .15);
+        }
+
+        .uc-generated-solution strong {
+          color: #fff;
+          font-size: 20px;
+        }
+
+        .uc-generated-solution small {
+          color: #b7c9e5;
+          font-size: 9px;
+        }
+
+        .uc-generated-corner {
+          position: absolute;
+          right: 17px;
+          bottom: 13px;
+          color: #8299ba;
+          font-size: 7px;
+          font-weight: 850;
+          letter-spacing: 1.1px;
+        }
+
+        .uc-hero-visual-caption {
+          position: absolute;
+          right: 12px;
+          bottom: -13px;
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          color: #91a5c3;
+          font-size: 8px;
+          letter-spacing: 1px;
+        }
+
+        .uc-hero-visual-caption span:first-child {
+          color: #7eaaff;
+          font-weight: 850;
+        }
+
+        /* HERO BOTTOM STRIP */
+
+        .uc-detail-hero-bottom {
+          position: relative;
+          z-index: 1;
+          display: grid;
+          grid-template-columns: .8fr 1fr 1.2fr 1.5fr;
+          align-items: center;
+          gap: 20px;
+          min-height: 90px;
+          border-top: 1px solid rgba(181, 201, 231, .15);
+        }
+
+        .uc-detail-hero-bottom > div:not(.uc-detail-bottom-note) {
+          display: flex;
+          flex-direction: column;
+          gap: 5px;
+        }
+
+        .uc-detail-hero-bottom strong {
+          color: #fff;
+          font-size: 14px;
+        }
+
+        .uc-detail-hero-bottom span {
+          color: #91a1b9;
+          font-size: 9px;
+        }
+
+        .uc-detail-bottom-note {
+          color: #91a1b9;
+          text-align: right;
+          font-size: 9px;
+          line-height: 1.7;
+        }
+
+        /* SECTION HEADINGS */
+
+        .uc-detail-label {
+          color: #3478f6;
+          font-size: 9px;
+          font-weight: 850;
           letter-spacing: 1.5px;
         }
 
-        .detail-outcome-heading div {
-          flex: 1;
-          height: 1px;
-          background: rgba(255, 255, 255, 0.16);
-        }
-
-        /* OUTCOME ROWS */
-
-        .detail-outcome-list {
+        .uc-detail-section-heading {
           display: flex;
-          flex-direction: column;
-        }
-
-        .detail-outcome-row {
-          display: flex;
-          align-items: center;
           justify-content: space-between;
-          gap: 15px;
-          min-height: 84px;
-          padding: 17px 0;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.13);
+          align-items: end;
+          gap: 20px;
+          margin-bottom: 27px;
         }
 
-        .detail-outcome-label {
-          color: #cbd5e1;
-          font-size: 16px;
-          font-weight: 500;
-          line-height: 1.5;
-        }
-
-        .detail-outcome-value {
-          flex-shrink: 0;
-          color: #ffffff;
-          font-size: 29px;
+        .uc-detail-section-heading h2 {
+          margin: 12px 0 10px;
+          color: #17243a;
+          font-size: clamp(28px, 3.5vw, 39px);
           font-weight: 850;
-          letter-spacing: -0.7px;
+          line-height: 1.15;
+          letter-spacing: -1.2px;
+        }
+
+        .uc-detail-section-heading p {
+          max-width: 550px;
+          margin: 0;
+          color: #718097;
+          font-size: 12px;
+          line-height: 1.85;
+        }
+
+        .uc-section-index {
+          flex-shrink: 0;
+          padding-bottom: 6px;
+          color: #9aa7ba;
+          font-size: 8px;
+          font-weight: 850;
+          letter-spacing: 1px;
+        }
+
+        /* RESULTS */
+
+        .uc-detail-results {
+          padding: 65px 0 70px;
+          border-bottom: 1px solid #e4eaf2;
+          background: #fff;
+        }
+
+        .uc-detail-results-grid {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 15px;
+        }
+
+        .uc-detail-result-card {
+          position: relative;
+          min-height: 145px;
+          overflow: hidden;
+          padding: 22px;
+          border: 1px solid #e4eaf2;
+          border-radius: 10px;
+          background: #fff;
+          transition: transform .2s, box-shadow .2s;
+        }
+
+        .uc-detail-result-card:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 12px 27px rgba(23, 36, 58, .07);
+        }
+
+        .uc-detail-result-index {
+          color: #a0aec1;
+          font-size: 9px;
+          font-weight: 850;
+          letter-spacing: .8px;
+        }
+
+        .uc-detail-result-card strong {
+          display: block;
+          margin: 17px 0 8px;
+          color: #3478f6;
+          font-size: clamp(20px, 2.5vw, 28px);
+          font-weight: 850;
+          line-height: 1.15;
+          overflow-wrap: anywhere;
+        }
+
+        .uc-detail-result-card p {
+          margin: 0;
+          color: #758298;
+          font-size: 10px;
+          line-height: 1.6;
+        }
+
+        .uc-result-accent {
+          position: absolute;
+          right: -25px;
+          bottom: -45px;
+          width: 100px;
+          height: 100px;
+          border: 1px solid rgba(52, 120, 246, .13);
+          border-radius: 50%;
+          box-shadow: 0 0 0 13px rgba(52, 120, 246, .035);
+        }
+
+        /* PROJECT DETAILS */
+
+        .uc-detail-project {
+          padding: 85px 0 95px;
+          background: #f6f8fc;
+        }
+
+        .uc-detail-project-grid {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) 290px;
+          align-items: start;
+          gap: 38px;
+        }
+
+        .uc-detail-story-card {
+          margin-top: 16px;
+          padding: 25px;
+          border: 1px solid #e3e9f2;
+          border-radius: 11px;
+          background: #fff;
+          box-shadow: 0 5px 18px rgba(23, 36, 58, .025);
+        }
+
+        .uc-story-top {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .uc-story-number {
+          display: grid;
+          place-items: center;
+          width: 36px;
+          height: 34px;
+          border-radius: 7px;
+          background: #eaf1ff;
+          color: #3478f6;
+          font-size: 10px;
+          font-weight: 850;
+        }
+
+        .uc-story-tag {
+          color: #93a0b2;
+          font-size: 8px;
+          font-weight: 850;
+          letter-spacing: 1px;
+        }
+
+        .uc-detail-story-card h3 {
+          margin: 19px 0 11px;
+          color: #17243a;
+          font-size: 19px;
+          font-weight: 850;
+        }
+
+        .uc-detail-story-card > p {
+          margin: 0;
+          color: #68778c;
+          font-size: 12px;
+          line-height: 2;
+          white-space: pre-line;
+          overflow-wrap: anywhere;
+        }
+
+        .uc-solution-card .uc-story-number {
+          background: #e8f7f1;
+          color: #218462;
+        }
+
+        .uc-story-bottom {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+          margin-top: 22px;
+          padding-top: 14px;
+          border-top: 1px solid #edf0f5;
+          color: #99a5b5;
+          font-size: 8px;
+          font-weight: 850;
+          letter-spacing: .8px;
+        }
+
+        .uc-story-bottom span:last-child {
+          color: #3478f6;
+          font-size: 16px;
+        }
+
+        /* HIGHLIGHTS */
+
+        .uc-detail-highlights {
+          margin-top: 48px;
+        }
+
+        .uc-detail-highlights .uc-detail-section-heading {
+          margin-bottom: 18px;
+        }
+
+        .uc-detail-highlights .uc-detail-section-heading h2 {
+          font-size: 29px;
+        }
+
+        .uc-highlight-list {
+          overflow: hidden;
+          border: 1px solid #e3e9f2;
+          border-radius: 10px;
+          background: #fff;
+        }
+
+        .uc-highlight-row {
+          display: grid;
+          grid-template-columns: 38px minmax(0, 1fr) auto 20px;
+          align-items: center;
+          gap: 12px;
+          min-height: 58px;
+          padding: 10px 17px;
+          border-bottom: 1px solid #edf0f5;
+        }
+
+        .uc-highlight-row:last-child {
+          border-bottom: 0;
+        }
+
+        .uc-highlight-number {
+          color: #a0aec1;
+          font-size: 9px;
+          font-weight: 850;
+        }
+
+        .uc-highlight-row p {
+          margin: 0;
+          color: #68778c;
+          font-size: 11px;
+          line-height: 1.6;
+        }
+
+        .uc-highlight-row strong {
+          color: #17243a;
+          font-size: 11px;
           text-align: right;
           overflow-wrap: anywhere;
         }
 
-        /* CLIENT FOOTER */
-
-        .detail-outcome-footer {
-          display: flex;
-          align-items: center;
-          gap: 14px;
-          margin-top: 25px;
-        }
-
-        .detail-client-avatar {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          flex-shrink: 0;
-          width: 56px;
-          height: 56px;
-          border-radius: 50%;
-          background: #2563eb;
-          color: #ffffff;
-          font-size: 18px;
-          font-weight: 850;
-        }
-
-        .detail-client-avatar-default {
-          background: rgba(37, 99, 235, 0.25);
-          border: 1px solid rgba(96, 165, 250, 0.4);
-        }
-
-        .detail-outcome-client {
-          display: flex;
-          flex-direction: column;
-          gap: 5px;
-          min-width: 0;
-        }
-
-        .detail-outcome-client strong {
-          color: #ffffff;
-          font-size: 14px;
-          font-weight: 750;
-          overflow-wrap: anywhere;
-        }
-
-        .detail-outcome-client span {
-          color: #aabbd2;
-          font-size: 12px;
-          line-height: 1.5;
-        }
-
-        /* =====================================
-           IMAGE
-        ===================================== */
-
-        .detail-image-section {
-          padding-top: 45px;
-          background: #ffffff;
-        }
-
-        .detail-cover-image {
-          display: block;
-          width: 100%;
-          max-height: 520px;
-          object-fit: cover;
-          border-radius: 16px;
-          border: 1px solid #e2e8f0;
-        }
-
-        /* =====================================
-           CONTENT
-        ===================================== */
-
-        .detail-content-section {
-          padding: 85px 0;
-        }
-
-        .detail-layout {
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) 310px;
-          gap: 65px;
-          align-items: start;
-        }
-
-        .detail-main {
-          min-width: 0;
-        }
-
-        .detail-section {
-          padding-bottom: 40px;
-          margin-bottom: 40px;
-          border-bottom: 1px solid #e2e8f0;
-        }
-
-        .detail-eyebrow {
-          display: inline-block;
-          color: #2563eb;
-          font-size: 11px;
-          font-weight: 850;
-          letter-spacing: 1.6px;
-        }
-
-        .detail-section h2 {
-          color: #0f172a;
-          font-size: 28px;
-          font-weight: 850;
-          letter-spacing: -0.7px;
-          margin: 12px 0 17px;
-        }
-
-        .detail-section > p {
-          color: #64748b;
-          font-size: 15px;
-          line-height: 1.9;
-          white-space: pre-line;
-          margin: 0;
-        }
-
-        /* BODY RESULTS */
-
-        .detail-results {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 13px;
-          margin-top: 25px;
-        }
-
-        .detail-result-card {
-          min-width: 0;
-          padding: 23px 17px;
-          background: #f8fafc;
-          border: 1px solid #e2e8f0;
-          border-radius: 12px;
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-        }
-
-        .detail-result-card strong {
-          color: #2563eb;
-          font-size: 27px;
-          font-weight: 850;
-          overflow-wrap: anywhere;
-        }
-
-        .detail-result-card span {
-          color: #64748b;
-          font-size: 12px;
-          line-height: 1.5;
-        }
-
-        /* TESTIMONIAL */
-
-        .detail-testimonial {
-          padding: 30px;
-          border-radius: 15px;
-          background: #f8fafc;
-          border: 1px solid #e2e8f0;
-        }
-
-        .detail-testimonial blockquote {
-          color: #17243a;
-          font-size: 19px;
-          font-weight: 650;
-          line-height: 1.7;
-          margin: 17px 0 23px;
-        }
-
-        .detail-client {
-          display: flex;
-          flex-direction: column;
-          gap: 5px;
-        }
-
-        .detail-client strong {
-          color: #0f172a;
-          font-size: 14px;
-        }
-
-        .detail-client span {
-          color: #64748b;
-          font-size: 12px;
-        }
-
-        /* =====================================
-           SIDEBAR
-        ===================================== */
-
-        .detail-sidebar {
-          position: sticky;
-          top: 30px;
-        }
-
-        .detail-sidebar-card {
-          padding: 28px;
-          border-radius: 16px;
-          background: #2563eb;
-          color: #ffffff;
-        }
-
-        .detail-sidebar-card h3 {
-          color: #ffffff;
-          font-size: 20px;
-          font-weight: 850;
-          line-height: 1.4;
-          margin: 0 0 12px;
-        }
-
-        .detail-sidebar-card > p {
-          color: #dbeafe;
-          font-size: 14px;
-          line-height: 1.8;
-          margin: 0 0 23px;
-        }
-
-        .detail-sidebar-btn,
-        .detail-sidebar-sample-btn {
-          display: flex;
-          width: 100%;
-          min-height: 46px;
-          justify-content: center;
-          align-items: center;
-          padding: 12px 15px;
-          border-radius: 8px;
+        .uc-highlight-check {
+          color: #26966f;
           font-size: 13px;
+        }
+
+        /* SIDEBAR */
+
+        .uc-detail-sidebar {
+          position: sticky;
+          top: 25px;
+          overflow: hidden;
+          padding: 25px;
+          border: 1px solid rgba(161, 188, 230, .17);
+          border-radius: 12px;
+          background: linear-gradient(145deg, #172b4b, #121f38);
+          color: #fff;
+          box-shadow: 0 14px 32px rgba(23, 36, 58, .11);
+        }
+
+        .uc-sidebar-top {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 34px;
+          color: #a7c2ee;
+          font-size: 8px;
           font-weight: 850;
-          text-align: center;
-          text-decoration: none;
-          transition: 0.2s ease;
-          box-sizing: border-box;
+          letter-spacing: 1px;
         }
 
-        .detail-sidebar-btn {
-          background: #ffffff;
-          color: #2563eb;
-          margin-bottom: 12px;
+        .uc-sidebar-top > div {
+          display: grid;
+          place-items: center;
+          width: 29px;
+          height: 29px;
+          border: 1px solid rgba(170, 198, 239, .25);
+          border-radius: 7px;
+          color: #9ec1ff;
+          font-size: 15px;
         }
 
-        .detail-sidebar-btn:hover {
-          background: #eff6ff;
+        .uc-sidebar-label {
+          color: #8fb6ff;
+          font-size: 8px;
+          font-weight: 850;
+          letter-spacing: 1.4px;
         }
 
-        .detail-sidebar-sample-btn {
-          background: transparent;
-          border: 2px solid #ffffff;
-          color: #ffffff;
+        .uc-detail-sidebar h3 {
+          margin: 14px 0 12px;
+          color: #fff;
+          font-size: 25px;
+          font-weight: 850;
+          line-height: 1.3;
+          letter-spacing: -.6px;
         }
 
-        .detail-sidebar-sample-btn:hover {
-          background: rgba(255, 255, 255, 0.12);
+        .uc-detail-sidebar > p {
+          margin: 0;
+          color: #c1ccdc;
+          font-size: 11px;
+          line-height: 1.9;
         }
 
-        /* =====================================
-           BOTTOM CTA
-        ===================================== */
-
-        .detail-bottom-cta {
-          padding: 0 0 85px;
+        .uc-sidebar-divider {
+          height: 1px;
+          margin: 22px 0;
+          background: rgba(187, 207, 237, .18);
         }
 
-        .detail-bottom-card {
-          padding: 48px 45px;
-          border-radius: 18px;
-          background: #2563eb;
-          color: #ffffff;
+        .uc-sidebar-points {
+          display: flex;
+          flex-direction: column;
+          gap: 13px;
+        }
+
+        .uc-sidebar-points span {
           display: flex;
           align-items: center;
+          gap: 9px;
+          color: #d1dced;
+          font-size: 10px;
+        }
+
+        .uc-sidebar-points i {
+          width: 6px;
+          height: 6px;
+          flex-shrink: 0;
+          border-radius: 50%;
+          background: #68a1ff;
+        }
+
+        .uc-detail-sidebar > a {
+          display: flex;
           justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+          margin-top: 27px;
+          padding: 13px 14px;
+          border-radius: 7px;
+          background: #3478f6;
+          color: #fff;
+          text-decoration: none;
+          font-size: 10px;
+          font-weight: 850;
+          transition: background .2s;
+        }
+
+        .uc-detail-sidebar > a:hover {
+          background: #4b89ff;
+        }
+
+        .uc-detail-sidebar > a span {
+          font-size: 16px;
+        }
+
+        .uc-sidebar-footer {
+          margin-top: 25px;
+          padding-top: 14px;
+          border-top: 1px solid rgba(187, 207, 237, .15);
+          color: #8299ba;
+          font-size: 7px;
+          font-weight: 850;
+          letter-spacing: .8px;
+        }
+
+        /* CTA */
+
+        .uc-detail-cta {
+          padding: 65px 0;
+          background: #121f38;
+          color: #fff;
+        }
+
+        .uc-detail-cta-inner {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
           gap: 35px;
         }
 
-        .detail-bottom-copy {
-          flex: 1;
-        }
-
-        .detail-bottom-card h2 {
-          color: #ffffff;
-          font-size: clamp(28px, 4vw, 36px);
+        .uc-detail-cta-inner > div > span {
+          color: #8fb6ff;
+          font-size: 9px;
           font-weight: 850;
-          letter-spacing: -1px;
-          line-height: 1.2;
-          margin: 0 0 12px;
+          letter-spacing: 1.5px;
         }
 
-        .detail-bottom-copy p {
-          color: rgba(255, 255, 255, 0.8);
-          font-size: 16px;
-          line-height: 1.8;
+        .uc-detail-cta h2 {
+          margin: 15px 0 12px;
+          color: #fff;
+          font-size: clamp(28px, 3.7vw, 42px);
+          line-height: 1.15;
+          letter-spacing: -1.3px;
+        }
+
+        .uc-detail-cta p {
+          max-width: 500px;
           margin: 0;
+          color: #b5c2d6;
+          font-size: 12px;
+          line-height: 1.9;
         }
 
-        .detail-bottom-actions {
-          display: flex;
-          flex-direction: column;
-          gap: 12px;
-          width: 220px;
+        .uc-detail-cta-inner > a {
+          display: inline-flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 20px;
           flex-shrink: 0;
-        }
-
-        .detail-bottom-btn,
-        .detail-bottom-sample-btn {
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          min-height: 46px;
-          padding: 12px 17px;
-          border-radius: 8px;
-          font-size: 13px;
-          font-weight: 850;
-          text-align: center;
+          padding: 15px 18px;
+          border-radius: 7px;
+          background: #3478f6;
+          color: #fff;
           text-decoration: none;
-          transition: 0.2s ease;
+          font-size: 11px;
+          font-weight: 850;
+          transition: background .2s, transform .2s;
         }
 
-        .detail-bottom-btn {
-          background: #ffffff;
-          color: #2563eb;
+        .uc-detail-cta-inner > a:hover {
+          background: #4b89ff;
+          transform: translateY(-2px);
         }
 
-        .detail-bottom-btn:hover {
-          background: #eff6ff;
+        .uc-detail-cta-inner > a span {
+          font-size: 17px;
         }
 
-        .detail-bottom-sample-btn {
-          background: transparent;
-          border: 2px solid #ffffff;
-          color: #ffffff;
-        }
+        /* ERROR */
 
-        .detail-bottom-sample-btn:hover {
-          background: rgba(255, 255, 255, 0.12);
-        }
-
-        /* =====================================
-           LOADING / NOT FOUND
-        ===================================== */
-
-        .detail-state {
-          min-height: 55vh;
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
-          align-items: center;
+        .uc-detail-error {
+          min-height: 65vh;
+          display: grid;
+          place-items: center;
+          padding: 35px 20px;
+          background: #f6f8fc;
           text-align: center;
-          padding: 50px 20px;
-          color: #64748b;
         }
 
-        .detail-state h1 {
-          color: #0f172a;
-          font-size: 32px;
+        .uc-detail-error > div > span {
+          color: #3478f6;
+          font-size: 10px;
+          font-weight: 850;
+          letter-spacing: 1.5px;
         }
 
-        .detail-back-btn {
+        .uc-detail-error h1 {
+          color: #17243a;
+          font-size: 30px;
+        }
+
+        .uc-detail-error p {
+          color: #68778c;
+        }
+
+        .uc-detail-error a {
           display: inline-block;
           margin-top: 15px;
-          padding: 13px 20px;
-          border-radius: 8px;
-          background: #2563eb;
-          color: #ffffff;
-          font-weight: 750;
+          color: #3478f6;
+          font-weight: 800;
           text-decoration: none;
         }
 
-        /* =====================================
-           TABLET
-        ===================================== */
+        /* RESPONSIVE */
 
-        @media (max-width: 1000px) {
-          .detail-hero-grid {
-            grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+        @media(max-width: 900px) {
+          .uc-detail-hero-grid {
+            gap: 25px;
+          }
+
+          .uc-detail-hero-copy h1 {
+            font-size: clamp(36px, 5vw, 49px);
+          }
+
+          .uc-detail-project-grid {
+            grid-template-columns: minmax(0, 1fr) 260px;
+            gap: 23px;
+          }
+
+          .uc-detail-results-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+
+          .uc-detail-hero-bottom {
+            grid-template-columns: repeat(3, 1fr);
+          }
+
+          .uc-detail-bottom-note {
+            display: none;
+          }
+        }
+
+        @media(max-width: 700px) {
+          .uc-detail-container {
+            width: min(100% - 36px, 560px);
+          }
+
+          .uc-detail-hero-grid {
+            grid-template-columns: 1fr;
+            gap: 25px;
+            padding: 48px 0 55px;
+          }
+
+          .uc-detail-hero-copy h1 {
+            font-size: clamp(39px, 9vw, 54px);
+            letter-spacing: -1.8px;
+          }
+
+          .uc-detail-intro {
+            font-size: 12px;
+          }
+
+          .uc-detail-hero-visual {
+            padding: 8px 4px 17px;
+          }
+
+          .uc-detail-image,
+          .uc-detail-generated-visual {
+            min-height: 290px;
+          }
+
+          .uc-hero-visual-caption {
+            right: 5px;
+          }
+
+          .uc-detail-hero-bottom {
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            padding: 20px 0;
+          }
+
+          .uc-detail-hero-bottom strong {
+            font-size: 12px;
+          }
+
+          .uc-detail-hero-bottom span {
+            font-size: 8px;
+          }
+
+          .uc-detail-results {
+            padding: 55px 0;
+          }
+
+          .uc-detail-project {
+            padding: 65px 0;
+          }
+
+          .uc-detail-project-grid {
+            grid-template-columns: 1fr;
             gap: 30px;
           }
 
-          .detail-outcome-card {
-            padding: 25px;
-          }
-
-          .detail-hero h1 {
-            font-size: clamp(36px, 4.5vw, 48px);
-          }
-
-          .detail-outcome-value {
-            font-size: 25px;
-          }
-
-          .detail-layout {
-            grid-template-columns: 1fr;
-            gap: 35px;
-          }
-
-          .detail-sidebar {
+          .uc-detail-sidebar {
             position: static;
           }
 
-          .detail-bottom-card {
+          .uc-detail-section-heading h2 {
+            font-size: 30px;
+          }
+
+          .uc-detail-cta {
+            padding: 50px 0;
+          }
+
+          .uc-detail-cta-inner {
             align-items: flex-start;
             flex-direction: column;
-          }
-
-          .detail-bottom-actions {
-            width: 100%;
-            max-width: 320px;
+            gap: 22px;
           }
         }
 
-        /* =====================================
-           MOBILE
-        ===================================== */
-
-        @media (max-width: 700px) {
-          .detail-container {
-            width: calc(100% - 36px);
-          }
-
-          .detail-hero {
-            min-height: auto;
-            padding: 35px 0 55px;
-          }
-
-          .detail-hero-grid {
-            grid-template-columns: 1fr;
-            gap: 0;
-          }
-
-          .detail-hero-left {
-            width: 100%;
-          }
-
-          /* Hide right glass card on mobile */
-          .detail-hero-right {
-            display: none;
-          }
-
-          .detail-back-wrapper {
-            margin-bottom: 38px;
-          }
-
-          .detail-back {
-            gap: 10px;
-            font-size: 14px;
-          }
-
-          .detail-back-arrow {
-            font-size: 25px;
-          }
-
-          .detail-tags {
-            gap: 8px;
-            margin-bottom: 20px;
-          }
-
-          .detail-tag {
-            font-size: 10px;
-            padding: 5px 10px;
-          }
-
-          .detail-hero h1 {
-            font-size: clamp(32px, 8vw, 43px);
-            line-height: 1.15;
-            letter-spacing: -1.2px;
-            margin-bottom: 18px;
-          }
-
-          .detail-hero-summary {
-            font-size: 15px;
-            line-height: 1.75;
-            margin-bottom: 27px;
-          }
-
-          /* Keep all three result boxes in one row */
-          .detail-hero-results {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 7px;
-            margin-top: 25px;
-          }
-
-          .detail-hero-result {
-            padding: 14px 9px;
-            border-radius: 10px;
-            gap: 6px;
-          }
-
-          .detail-hero-result strong {
-            font-size: clamp(19px, 5.5vw, 25px);
-          }
-
-          .detail-hero-result span {
+        @media(max-width: 480px) {
+          .uc-detail-breadcrumb {
             font-size: 9px;
-            letter-spacing: 0.2px;
-            line-height: 1.4;
           }
 
-          /* IMAGE */
-
-          .detail-image-section {
-            padding-top: 25px;
+          .uc-detail-actions {
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 16px;
           }
 
-          /* CONTENT */
-
-          .detail-content-section {
-            padding: 60px 0;
+          .uc-detail-results-grid {
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
           }
 
-          .detail-section h2 {
-            font-size: 25px;
+          .uc-detail-result-card {
+            min-height: 125px;
+            padding: 16px;
           }
 
-          .detail-results {
-            grid-template-columns: 1fr;
+          .uc-detail-result-card strong {
+            font-size: 21px;
           }
 
-          .detail-result-card {
-            padding: 17px;
+          .uc-detail-section-heading {
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 7px;
           }
 
-          .detail-testimonial {
-            padding: 23px;
+          .uc-section-index {
+            padding: 0;
           }
 
-          .detail-sidebar-card {
-            padding: 24px;
+          .uc-detail-story-card {
+            padding: 19px;
           }
 
-          /* CTA */
-
-          .detail-bottom-cta {
-            padding-bottom: 60px;
+          .uc-highlight-row {
+            grid-template-columns: 27px minmax(0, 1fr) 18px;
+            gap: 8px;
+            padding: 12px;
           }
 
-          .detail-bottom-card {
-            padding: 35px 23px;
+          .uc-highlight-row strong {
+            grid-column: 2;
+            grid-row: 2;
+            text-align: left;
           }
 
-          .detail-bottom-actions {
-            max-width: none;
-          }
-        }
-
-        /* EXTRA SMALL PHONES */
-
-        @media (max-width: 360px) {
-          .detail-container {
-            width: calc(100% - 28px);
+          .uc-highlight-check {
+            grid-column: 3;
+            grid-row: 1 / span 2;
           }
 
-          .detail-hero-result {
-            padding: 12px 7px;
+          .uc-detail-hero-bottom {
+            gap: 8px;
           }
 
-          .detail-hero-result strong {
-            font-size: 19px;
-          }
-
-          .detail-hero-result span {
-            font-size: 8px;
+          .uc-detail-hero-bottom strong {
+            font-size: 11px;
           }
         }
-
       `}</style>
     </>
   );

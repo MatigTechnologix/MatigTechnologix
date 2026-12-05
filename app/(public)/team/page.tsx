@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 import { Footer } from "../../../components/site";
 
@@ -7,6 +8,7 @@ type TeamMember = {
   role: string;
   image: string | null;
   linkedin: string | null;
+  email: string | null;
   display_order: number;
 };
 
@@ -16,7 +18,7 @@ const SKEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 async function getTeamMembers(): Promise<TeamMember[]> {
   try {
     const response = await fetch(
-      `${SURL}/rest/v1/TeamMember?select=id,name,role,image,linkedin,display_order&order=display_order.asc`,
+      `${SURL}/rest/v1/TeamMember?select=id,name,role,image,linkedin,email,display_order&order=display_order.asc`,
       {
         headers: {
           apikey: SKEY,
@@ -37,6 +39,7 @@ async function getTeamMembers(): Promise<TeamMember[]> {
       ...member,
       image: member.image?.trim() || null,
       linkedin: member.linkedin?.trim() || null,
+      email: member.email?.trim() || null,
     }));
   } catch (error) {
     console.error("Team fetch error:", error);
@@ -54,6 +57,25 @@ function LinkedInIcon() {
       aria-hidden="true"
     >
       <path d="M20.45 2H3.55C2.69 2 2 2.68 2 3.52v16.96c0 .84.69 1.52 1.55 1.52h16.9c.86 0 1.55-.68 1.55-1.52V3.52c0-.84-.69-1.52-1.55-1.52ZM8.09 18.45H5.13V9h2.96v9.45ZM6.61 7.71a1.71 1.71 0 1 1 0-3.42 1.71 1.71 0 0 1 0 3.42Zm12.04 10.74h-2.96v-4.6c0-1.1-.02-2.52-1.54-2.52-1.54 0-1.78 1.2-1.78 2.44v4.68H9.41V9h2.84v1.29h.04c.4-.74 1.36-1.52 2.8-1.52 2.99 0 3.56 1.97 3.56 4.53v5.15Z" />
+    </svg>
+  );
+}
+
+function EmailIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="19"
+      height="19"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m3 7 9 6 9-6" />
     </svg>
   );
 }
@@ -117,6 +139,17 @@ export default async function TeamPage() {
                   <div className="member-divider" />
 
                   <div className="member-social">
+                    {member.email && (
+                      <a
+                        href={`mailto:${member.email}`}
+                        className="member-email"
+                        aria-label={`Email ${member.name}`}
+                      >
+                        <EmailIcon />
+                        <span>{member.email}</span>
+                      </a>
+                    )}
+
                     {member.linkedin ? (
                       <a
                         href={member.linkedin}
@@ -326,9 +359,11 @@ export default async function TeamPage() {
         .member-social {
           min-height: 62px;
           display: flex;
+          flex-direction: column;
           align-items: center;
           justify-content: center;
-          padding: 9px 12px 12px;
+          gap: 10px;
+          padding: 12px 12px 15px;
         }
 
         .member-social a {
@@ -348,6 +383,29 @@ export default async function TeamPage() {
         }
 
         .member-social a svg {
+          flex-shrink: 0;
+        }
+
+        .member-social .member-email {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          max-width: 100%;
+          color: #3478F6;
+          font-size: 14px;
+          font-weight: 600;
+          text-decoration: none;
+          overflow-wrap: anywhere;
+          word-break: break-word;
+          text-align: center;
+        }
+
+        .member-social .member-email:hover {
+          color: #0D56AD;
+        }
+
+        .member-email svg {
           flex-shrink: 0;
         }
 

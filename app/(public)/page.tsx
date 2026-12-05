@@ -25,27 +25,18 @@ const LIGHT = "#F4F7FC";
 const BORDER = "#E5EAF2";
 
 // IMAGES
-
 const images = {
   hero: "https://res.cloudinary.com/folpmq9g/image/upload/v1795272062/1766650508731.jpg",
-
   ecommerce:
     "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=900&q=85",
-
   saas:
     "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=85",
-
   development:
     "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=85",
-
-  team:
-    "https://res.cloudinary.com/folpmq9g/image/upload/v1795272062/1766650508731.jpg",
-
+  team: "https://res.cloudinary.com/folpmq9g/image/upload/v1795272062/1766650508731.jpg",
   analytics:
     "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1000&q=85",
-
-  about:
-    "https://res.cloudinary.com/folpmq9g/image/upload/v1795272062/1766650508731.jpg",
+  about: "https://res.cloudinary.com/folpmq9g/image/upload/v1795272062/1766650508731.jpg",
 };
 
 type Service = {
@@ -397,12 +388,167 @@ export default function Home() {
                 </Link>
               </div>
 
+              {/* INTERNATIONAL SOCIAL CONNECT BAR */}
+              <div
+                style={{
+                  marginTop: "30px",
+                  padding: "17px 18px",
+                  border: `1px solid ${BORDER}`,
+                  borderRadius: "12px",
+                  background: "#FAFCFF",
+                  maxWidth: "510px",
+                  boxShadow: "0 8px 25px rgba(30,65,120,.045)",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    flexWrap: "wrap",
+                    gap: "8px",
+                    marginBottom: "15px",
+                  }}
+                >
+                  <div>
+                    <div
+                      style={{
+                        color: DARK,
+                        fontWeight: 800,
+                        fontSize: "13px",
+                      }}
+                    >
+                      Connect with MATIG
+                    </div>
+                    <div
+                      style={{
+                        color: GREY,
+                        fontSize: "11px",
+                        marginTop: "4px",
+                      }}
+                    >
+                      Let's connect across the globe
+                    </div>
+                  </div>
+
+                  <span
+                    style={{
+                      color: "#16865A",
+                      background: "#EAF8F1",
+                      padding: "6px 10px",
+                      borderRadius: "20px",
+                      fontSize: "10px",
+                      fontWeight: 800,
+                    }}
+                  >
+                    GLOBAL CONNECTION
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    gap: "9px",
+                  }}
+                >
+                  {[
+                    {
+                      name: "LinkedIn",
+                      short: "in",
+                      url: "https://www.linkedin.com/company/matigtechnologix",
+                      color: "#0A66C2",
+                    },
+                    {
+                      name: "Upwork",
+                      short: "U",
+                      url: "https://www.upwork.com/agencies/1326827692116914176/",
+                      color: "#14A800",
+                    },
+                    {
+                      name: "Facebook",
+                      short: "f",
+                      url: "https://www.facebook.com/matigtechnologix/",
+                      color: "#1877F2",
+                    },
+                    {
+                      name: "WhatsApp",
+                      short: "W",
+                      url: "https://wa.me/923113989680",
+                      color: "#16B96B",
+                    },
+                    {
+                      name: "Email",
+                      short: "@",
+                      url: "mailto:hello@matigtechnologix.online",
+                      color: "#3478F6",
+                    },
+                  ].map((social) => (
+                    <a
+                      key={social.name}
+                      href={social.url}
+                      target={social.name === "Email" ? undefined : "_blank"}
+                      rel={
+                        social.name === "Email"
+                          ? undefined
+                          : "noopener noreferrer"
+                      }
+                      aria-label={`Connect with MATIG on ${social.name}`}
+                      title={social.name}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "7px",
+                        padding: "8px 11px",
+                        borderRadius: "8px",
+                        border: `1px solid ${BORDER}`,
+                        background: WHITE,
+                        color: DARK,
+                        textDecoration: "none",
+                        fontSize: "11px",
+                        fontWeight: 750,
+                        transition: "all .2s ease",
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.borderColor = social.color;
+                        e.currentTarget.style.transform = "translateY(-2px)";
+                        e.currentTarget.style.boxShadow =
+                          "0 5px 15px rgba(30,65,120,.10)";
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.borderColor = BORDER;
+                        e.currentTarget.style.transform = "translateY(0)";
+                        e.currentTarget.style.boxShadow = "none";
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: "23px",
+                          height: "23px",
+                          display: "grid",
+                          placeItems: "center",
+                          borderRadius: "6px",
+                          background: social.color,
+                          color: WHITE,
+                          fontSize: "12px",
+                          fontWeight: 900,
+                        }}
+                      >
+                        {social.short}
+                      </span>
+                      {social.name}
+                    </a>
+                  ))}
+                </div>
+              </div>
+
               <div
                 style={{
                   display: "flex",
                   flexWrap: "wrap",
                   gap: "30px",
-                  marginTop: "45px",
+                  marginTop: "28px",
                   paddingTop: "25px",
                   borderTop: `1px solid ${BORDER}`,
                 }}
@@ -601,9 +747,7 @@ export default function Home() {
                           key={value}
                           style={{ color: DARK, fontSize: "14px" }}
                         >
-                          <span
-                            style={{ color: BLUE, marginRight: "10px" }}
-                          >
+                          <span style={{ color: BLUE, marginRight: "10px" }}>
                             ✓
                           </span>
                           {value}
@@ -926,21 +1070,11 @@ export default function Home() {
         <section style={{ ...section, background: BLUE }}>
           <div style={container}>
             <div style={{ maxWidth: "680px", marginBottom: "45px" }}>
-              <span
-                style={{
-                  ...eyebrow,
-                  color: WHITE,
-                }}
-              >
+              <span style={{ ...eyebrow, color: WHITE }}>
                 OUR TRACK RECORD
               </span>
 
-              <h2
-                style={{
-                  ...heading,
-                  color: WHITE,
-                }}
-              >
+              <h2 style={{ ...heading, color: WHITE }}>
                 Experience built through real work.
               </h2>
 
@@ -1085,14 +1219,7 @@ export default function Home() {
                     boxShadow: "0 8px 25px rgba(20,45,85,.035)",
                   }}
                 >
-                  <span
-                    style={{
-                      color: BLUE,
-                      fontSize: "26px",
-                    }}
-                  >
-                    ✳
-                  </span>
+                  <span style={{ color: BLUE, fontSize: "26px" }}>✳</span>
 
                   <h3 style={{ color: DARK, fontSize: "20px" }}>
                     {service.title}
@@ -1269,9 +1396,9 @@ export default function Home() {
               />
 
               <TestimonialCards
-  items={testimonials.slice(0, 3)}
-  experience={new Date().getFullYear() - 2020}
-/>s
+                items={testimonials.slice(0, 3)}
+                experience={new Date().getFullYear() - 2020}
+              />
 
               <div style={{ marginTop: "35px", textAlign: "center" }}>
                 <Link href="/testimonials" style={primaryButton}>
@@ -1393,12 +1520,7 @@ export default function Home() {
           }}
         >
           <div style={{ ...container, maxWidth: "760px" }}>
-            <span
-              style={{
-                ...eyebrow,
-                color: WHITE,
-              }}
-            >
+            <span style={{ ...eyebrow, color: WHITE }}>
               YOUR NEXT MOVE STARTS HERE
             </span>
 

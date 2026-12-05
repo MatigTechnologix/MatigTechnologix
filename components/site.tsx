@@ -92,10 +92,293 @@ function getSubServices(service: Service | undefined): SubService[] {
   }
 }
 
-// SOCIAL BAR
+
+// SOCIAL BAR + WHATSAPP CHAT POPUP
 export function SocialBar() {
-  return null;
+  const [chatOpen, setChatOpen] = useState(false);
+
+  const whatsappNumber = "923114989680";
+
+  const message =
+    "Hello MATIG Technologix! I would like to discuss a project with your team.";
+
+  const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setChatOpen(false);
+    };
+
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, []);
+
+  return (
+    <>
+      <style>{`
+        .mt-wa-widget {
+          position: fixed;
+          right: 28px;
+          bottom: 28px;
+          z-index: 9999;
+          font-family: Arial, sans-serif;
+        }
+
+        .mt-wa-button {
+          width: 62px;
+          height: 62px;
+          border: 0;
+          border-radius: 50%;
+          background: #20c76a;
+          color: #fff;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          box-shadow: 0 8px 28px rgba(22, 163, 74, .35);
+          transition: transform .25s ease, box-shadow .25s ease;
+          position: relative;
+        }
+
+        .mt-wa-button:hover {
+          transform: translateY(-4px) scale(1.04);
+          box-shadow: 0 12px 32px rgba(22, 163, 74, .42);
+        }
+
+        .mt-wa-pulse {
+          position: absolute;
+          inset: -6px;
+          border: 2px solid rgba(32, 199, 106, .45);
+          border-radius: 50%;
+          animation: mtWaPulse 2s infinite;
+          pointer-events: none;
+        }
+
+        @keyframes mtWaPulse {
+          0% { transform: scale(.9); opacity: .8; }
+          100% { transform: scale(1.35); opacity: 0; }
+        }
+
+        .mt-wa-popup {
+          position: absolute;
+          right: 0;
+          bottom: 82px;
+          width: 340px;
+          max-width: calc(100vw - 36px);
+          background: #fff;
+          border-radius: 17px;
+          overflow: hidden;
+          box-shadow: 0 18px 60px rgba(15, 35, 65, .22);
+          border: 1px solid #e8eef5;
+          animation: mtWaAppear .22s ease;
+        }
+
+        @keyframes mtWaAppear {
+          from { opacity: 0; transform: translateY(12px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        .mt-wa-header {
+          padding: 19px;
+          background: linear-gradient(120deg, #17365d, #24558d);
+          color: #fff;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .mt-wa-avatar {
+          width: 43px;
+          height: 43px;
+          flex-shrink: 0;
+          background: #20c76a;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .mt-wa-body {
+          padding: 20px;
+          background: #f5f8fc;
+        }
+
+        .mt-wa-message {
+          padding: 15px;
+          border-radius: 4px 14px 14px 14px;
+          background: #fff;
+          color: #41536a;
+          font-size: 13px;
+          line-height: 1.7;
+          box-shadow: 0 2px 8px rgba(20, 45, 80, .05);
+        }
+
+        .mt-wa-start {
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          gap: 9px;
+          width: 100%;
+          margin-top: 17px;
+          padding: 14px;
+          border-radius: 9px;
+          background: #20b961;
+          color: #fff;
+          text-decoration: none;
+          font-size: 13px;
+          font-weight: 750;
+          transition: background .2s ease;
+          box-sizing: border-box;
+        }
+
+        .mt-wa-start:hover { background: #159b4c; }
+
+        .mt-wa-close {
+          margin-left: auto;
+          border: 0;
+          background: transparent;
+          color: #fff;
+          font-size: 22px;
+          cursor: pointer;
+          padding: 3px 7px;
+        }
+
+        @media(max-width: 600px) {
+          .mt-wa-widget {
+            right: 17px;
+            bottom: 18px;
+          }
+
+          .mt-wa-button {
+            width: 57px;
+            height: 57px;
+          }
+
+          .mt-wa-popup {
+            bottom: 74px;
+            right: 0;
+            width: 330px;
+          }
+        }
+
+        @media(prefers-reduced-motion: reduce) {
+          .mt-wa-pulse,
+          .mt-wa-popup {
+            animation: none;
+          }
+        }
+      `}</style>
+
+      <div className="mt-wa-widget">
+        {chatOpen && (
+          <div
+            className="mt-wa-popup"
+            role="dialog"
+            aria-label="Chat with MATIG on WhatsApp"
+          >
+            <div className="mt-wa-header">
+              <div className="mt-wa-avatar">
+                <svg viewBox="0 0 24 24" width="25" height="25" fill="white">
+                  <path d="M20.52 3.48A11.86 11.86 0 0 0 12.08 0C5.5 0 .15 5.35.15 11.93c0 2.1.55 4.15 1.6 5.95L.05 24l6.27-1.64a11.9 11.9 0 0 0 5.76 1.47h.01c6.58 0 11.93-5.35 11.93-11.93 0-3.19-1.24-6.19-3.5-8.42ZM12.09 21.8a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.72.97.99-3.63-.24-.38a9.87 9.87 0 0 1-1.52-5.24c0-5.46 4.45-9.91 9.92-9.91 2.64 0 5.13 1.03 7 2.9a9.85 9.85 0 0 1 2.9 7.01c0 5.47-4.45 9.87-9.93 9.87Zm5.44-7.42c-.3-.15-1.77-.87-2.04-.97-.28-.1-.48-.15-.68.15-.2.3-.78.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.47-2.4-1.49-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.38-.03-.53-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.58c-.2 0-.53.07-.8.38-.28.3-1.05 1.02-1.05 2.49s1.07 2.89 1.22 3.09c.15.2 2.1 3.2 5.09 4.49.71.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z"/>
+                </svg>
+              </div>
+
+              <div>
+                <div style={{ fontSize: 14, fontWeight: 750 }}>
+                  MATIG Technologix
+                </div>
+                <div style={{ fontSize: 11, color: "#c4e8d3", marginTop: 4 }}>
+                  WhatsApp Business Support
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="mt-wa-close"
+                onClick={() => setChatOpen(false)}
+                aria-label="Close WhatsApp popup"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="mt-wa-body">
+              <div style={{
+                fontSize: 11,
+                color: "#8798ac",
+                marginBottom: 12,
+                textAlign: "center",
+              }}>
+                WELCOME TO MATIG
+              </div>
+
+              <div className="mt-wa-message">
+                Hello! 👋 Welcome to MATIG Technologix.
+
+                <br /><br />
+
+                Looking for business growth, customer support, or technology
+                solutions? Our team is ready to help you.
+
+                <br /><br />
+
+                Tell us about your project and let's explore how we can work
+                together.
+              </div>
+
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-wa-start"
+              >
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor">
+                  <path d="M20.52 3.48A11.86 11.86 0 0 0 12.08 0C5.5 0 .15 5.35.15 11.93c0 2.1.55 4.15 1.6 5.95L.05 24l6.27-1.64a11.9 11.9 0 0 0 5.76 1.47h.01c6.58 0 11.93-5.35 11.93-11.93 0-3.19-1.24-6.19-3.5-8.42Z"/>
+                </svg>
+                Start WhatsApp Chat
+              </a>
+
+              <div style={{
+                textAlign: "center",
+                color: "#91a0b2",
+                fontSize: 10,
+                marginTop: 12,
+              }}>
+                We look forward to hearing from you.
+              </div>
+            </div>
+          </div>
+        )}
+
+        <button
+          type="button"
+          className="mt-wa-button"
+          onClick={() => setChatOpen(!chatOpen)}
+          aria-label={chatOpen ? "Close WhatsApp chat" : "Open WhatsApp chat"}
+          aria-expanded={chatOpen}
+        >
+          <span className="mt-wa-pulse" />
+
+          {chatOpen ? (
+            <svg viewBox="0 0 24 24" width="27" height="27" fill="none">
+              <path
+                d="m6 6 12 12M18 6 6 18"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+              />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" width="31" height="31" fill="currentColor">
+              <path d="M20.52 3.48A11.86 11.86 0 0 0 12.08 0C5.5 0 .15 5.35.15 11.93c0 2.1.55 4.15 1.6 5.95L.05 24l6.27-1.64a11.9 11.9 0 0 0 5.76 1.47h.01c6.58 0 11.93-5.35 11.93-11.93 0-3.19-1.24-6.19-3.5-8.42ZM12.09 21.8a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.72.97.99-3.63-.24-.38a9.87 9.87 0 0 1-1.52-5.24c0-5.46 4.45-9.91 9.92-9.91 2.64 0 5.13 1.03 7 2.9a9.85 9.85 0 0 1 2.9 7.01c0 5.47-4.45 9.87-9.93 9.87Z"/>
+            </svg>
+          )}
+        </button>
+      </div>
+    </>
+  );
 }
+
 
 // NAVIGATION
 export function Nav() {
