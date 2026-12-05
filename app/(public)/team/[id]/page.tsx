@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Footer } from "../../../../components/site";
 
-export const dynamic = "force-dynamic";
+
 
 type TeamMember = {
   id: string;
@@ -25,7 +25,7 @@ async function getMember(id: string): Promise<TeamMember | null> {
           apikey: SKEY,
           Authorization: `Bearer ${SKEY}`,
         },
-        cache: "no-store",
+        next: { revalidate: 60 },
       }
     );
 
